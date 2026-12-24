@@ -1,10 +1,11 @@
 <!doctype html><html lang="az"><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head>
-<body><form class="popup" id="form">
-  <div style="display:flex;gap:10px;align-items:center"><img src="miyo.svg" width="48" height="48" alt="Miyo"><strong>Miyo saxlasın?</strong></div>
-  <input id="title" placeholder="Başlıq">
-  <textarea id="note" rows="3" placeholder="Niyə saxlayıram? (ideya, plan...)"></textarea>
-  <div class="row"><select id="type"></select><input id="group" list="groups" placeholder="Qrup (istəyə görə)"><datalist id="groups"></datalist></div>
-  <button class="primary" type="submit">Saxla və tabı bağla</button>
-  <div class="row"><button type="button" id="keep">Saxla, bağlama</button><button type="button" id="all">Bütün tabları yığ</button></div>
-  <small id="status"></small>
-</form><script src="popup.js"></script></body></html>
+<body><form id="form">
+  <header><img src="miyo.svg" width="42" height="42" alt=""><strong id="count"></strong><button type="button" id="all">Hamısını seç</button></header>
+  <div id="tabs"></div>
+  <div id="dest" role="radiogroup" aria-label="Hara qoyum?"></div>
+  <select id="plan" aria-label="Plan" hidden></select>
+  <input id="name" placeholder="Yeni planın adı" hidden>
+  <textarea id="note" rows="2" placeholder="Niyə saxlayırsan? Bununla nə edəcəksən?"></textarea>
+  <div class="row"><button type="button" id="keep">Saxla</button><button class="go">Saxla və bağla</button></div>
+  <p id="status" role="status"></p>
+</form><script src="api.js"></script><script src="popup.js"></script></body></html>

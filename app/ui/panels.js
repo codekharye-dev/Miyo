@@ -1,0 +1,189 @@
+// Yan panel, seçim zolağı, axtarış və dialoqlar.
+function closeDrawer() { itemOpen = null; $("drawer").hidden = true; }
+function openItem(id) {
+  const i = byId(id);
+  if (!i) return;
+  itemOpen = id;
+  const cur = () => byId(id);
+  const set = (key, value) => { const x = cur(); if (x) { x[key] = value; commit(); } };
+  const redo = () => { commit(); openItem(id); };
+  const plans = h("select", { onchange: (e) => {
+    if (e.target.value !== "new") { cur().planId = e.target.value || null; if (cur().type === "inbox" && cur().planId) cur().type = "link"; else if (cur().type === "link" && !cur().planId) cur().type = "inbox"; return redo(); }
+    askPlan((pid) => { cur().planId = pid; if (cur().type === "inbox") cur().type = "link"; redo(); });
+  } }, new Option("Planda deyil", ""), state.plans.filter((p) => !p.done || p.id === i.planId).map((p) => new Option(p.name, p.id)), new Option("+ Yeni plan", "new"));
+  plans.value = i.planId || "";
+  const at = (days, hour) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hour, 0, 0, 0); return d.getTime(); };
+  const remind = (t) => { cur().remindAt = t; redo(); };
+  const when = h("input", { type: "datetime-local", "aria-label": "Xatırlatma vaxtı", value: i.remindAt ? localStamp(new Date(i.remindAt)) : "", onchange: (e) => remind(e.target.value ? new Date(e.target.value).getTime() : null) });
+  const linkIn = h("input", { placeholder: "Başqa link bağla", "aria-label": "Başqa link" });
+  $("drawer").hidden = false;
+  $("drawer").replaceChildren(
+    h("div.row", {}, h("h2.grow", {}, "Təfərrüat"), iconBtn("Bağla", "x", closeDrawer)),
+    h("label", {}, "Başlıq", h("input", { value: i.title, onchange: (e) => set("title", e.target.value.trim()) })),
+    h("label", {}, "Niyə saxlayıram?", h("textarea", { oninput: (e) => { cur().note = e.target.value; persist(); }, onchange: () => render(), placeholder: "Bununla nə edəcəyəm?" }, i.note)),
+    h("div.field", {}, "Harada", h("div.seg", {}, [["inbox", "Gələnlər"], ["idea", "İdeya"], ["video", "Video"], ["pin", "Daimi"]].map(([t, n]) =>
+      h("button", { type: "button", "aria-pressed": String(i.type === t || (t === "inbox" && i.type === "link" && !i.planId)), onclick: () => { const x = cur(); x.type = t; if (t === "inbox" || t === "pin") x.planId = null; redo(); } }, n)))),
+    h("label", {}, "Plan", plans),
+    h("div.field", {}, "Xatırlat", h("div.row.wrap", {}, new Date().getHours() < 19 && btn("Bu axşam", null, () => remind(at(0, 20))), btn("Sabah", null, () => remind(at(1, 10))), btn("Həftəyə", null, () => remind(at(7, 10))), i.remindAt && btn("Ləğv et", null, () => remind(null))), when),
+    h("div.field", {}, "Linklər",
+      h("div", {}, allLinks(i).map((l) => h("div.row", {}, fav(l), h("button.cut.grow", { title: l.url, onclick: () => native.open([l.url]) }, label(l)), iconBtn("Linki çıxar", "x", () => { const x = cur(); if (l.main) x.url = ""; else x.links = x.links.filter((y) => y.url !== l.url); redo(); })))),
+      h("form.row", { onsubmit: async (e) => { e.preventDefault(); const url = linkIn.value.trim(); if (!isWeb(url)) return toast("Link https:// ilə başlamalıdır."); const x = cur(); if (!x.url) x.url = url; else x.links.push({ url, title: "", icon: "" }); redo(); const t = await native.title(url); const l = cur()?.links.find((y) => y.url === url); if (l && t) { l.title = t; persist(); } } }, linkIn, h("button.btn", {}, "Bağla"))),
+    h("div.gap"),
+    h("div.row.wrap", {}, i.url && btn("Aç", "external-link", () => openLinks(allLinks(cur())), "go"), btn(i.done ? "Qaytar" : "Bitdi", "check", () => { toggleDone(cur()); openItem(id); }), btn("Sil", "trash-2", () => removeItems([id]), "bad")));
+}
+
+function drawBulk() {
+  for (const id of picked) if (!byId(id)) picked.delete(id);
+  const ids = [...picked];
+  $("bulk").hidden = !ids.length;
+  if (!ids.length) return;
+  $("bulk").replaceChildren(h("strong", { style: "margin-right:8px" }, `${ids.length} seçildi`),
+    h("button", { onclick: () => pickPlan((pid) => moveTo(ids, null, pid)) }, ico("package"), "Plana"),
+    h("button", { onclick: () => joinIdea(ids) }, ico("lightbulb"), ids.length > 1 ? "Bir ideyaya" : "İdeyaya"),
+    h("button", { onclick: () => moveTo(ids, "video") }, ico("play"), "Video"), h("button", { onclick: () => moveTo(ids, "pin") }, ico("pin"), "Daimi"),
+    h("button", { onclick: () => removeItems(ids) }, ico("trash-2"), "Sil"), h("button", { "aria-label": "Seçimi ləğv et", onclick: () => { picked.clear(); render(); } }, ico("x")));
+}
+// Bir neçə tab bir ideyada birləşir.
+function joinIdea(ids) {
+  if (ids.length === 1) { moveTo(ids, "idea"); return openItem(ids[0]); }
+  askText("Bu tablarla nə edəcəksən?", "İdeyanı bir cümlə ilə yaz", (v) => {
+    const all = ids.map(byId);
+    change(`${ids.length} tab bir ideyada birləşdi`, () => {
+      state.items = state.items.filter((i) => !ids.includes(i.id));
+      const [first, ...rest] = all.flatMap(allLinks);
+      const notes = all.map((i) => i.note).filter(Boolean).join("\n");
+      state.items.unshift(newItem({ type: "idea", title: v, linkTitle: first?.title || "", note: notes, url: first?.url || "", icon: first?.icon || "", links: rest.map(({ url, title, icon }) => ({ url, title, icon })) }));
+      picked.clear();
+    });
+  });
+}
+
+function modal(cls, ...kids) {
+  const m = $("modal");
+  if (m.open) m.close();
+  m.className = cls;
+  m.onkeydown = null;
+  m.replaceChildren(...kids.flat(9).filter(Boolean));
+  m.showModal();
+  return () => m.close();
+}
+function askText(title, hint, done) {
+  const input = h("input", { placeholder: hint, "aria-label": hint });
+  const close = modal("", h("form", { style: "display:grid;gap:16px", onsubmit: (e) => { e.preventDefault(); const v = input.value.trim(); if (!v) return input.focus(); close(); done(v); } }, h("h2", {}, title), input,
+    h("div.row", { style: "justify-content:flex-end" }, btn("Ləğv et", null, () => close()), h("button.btn.go", {}, "Saxla"))));
+  input.focus();
+}
+function ask(title, body, yes, done) {
+  const close = modal("", h("h2", {}, title), h("p.soft", { style: "margin:8px 0 20px" }, body), h("div.row", { style: "justify-content:flex-end" }, btn("Ləğv et", null, () => close()), btn(yes, null, () => { close(); done(); }, "go")));
+}
+const askPlan = (done) => askText("Yeni plan", "Məsələn: AI ilə video montaj", (name) => { const p = newPlan(name); state.plans.unshift(p); commit(); done(p.id); });
+function pickPlan(done) {
+  const plans = state.plans.filter((p) => !p.done);
+  if (!plans.length) return askPlan(done);
+  const close = modal("", h("h2", { style: "margin-bottom:14px" }, "Hansı qutuya?"), h("div", { style: "display:grid;gap:8px" }, plans.map((p) => btn(p.name, "package", () => { close(); done(p.id); })), btn("Yeni plan", "plus", () => { close(); askPlan(done); })));
+}
+
+// Ayırma: qutudakıları bir-bir, klaviatura ilə yerbəyer etmək.
+function sortInbox() {
+  const queue = inbox().map((i) => i.id), total = queue.length;
+  const next = () => {
+    const i = byId(queue[0]);
+    if (!i) { if ($("modal").open) $("modal").close(); render(); if (total) { hop(); toast("Qutu yerbəyerdir."); } return; }
+    const note = h("input", { placeholder: "Niyə saxlayıram? (istəsən yaz)", value: i.note, "aria-label": "Qeyd" });
+    const put = (type, planId) => { i.note = note.value.trim(); if (type) moveTo([i.id], type); else if (planId) moveTo([i.id], null, planId); queue.shift(); next(); };
+    const acts = [["İdeya", "lightbulb", () => put("idea")], ["Plana", "package", () => { i.note = note.value.trim(); pickPlan((pid) => put(null, pid)); }], ["Video", "play", () => put("video")], ["Daimi", "pin", () => put("pin")], ["Sonraya", "clock", () => put()], ["Sil", "trash-2", () => { removeItems([i.id]); queue.shift(); next(); }]];
+    modal("", h("div.sort", {}, h("div.row", {}, h("h2.grow", {}, "Bu hara getsin?"), h("span.soft", {}, `${total - queue.length + 1}/${total}`), iconBtn("Bağla", "x", () => { $("modal").close(); render(); })),
+      h("div.what", {}, h("div.row", { style: "margin-bottom:8px" }, fav(i), h("span.soft.cut.grow", {}, hostOf(i.url)), i.url && iconBtn("Brauzerdə bax", "external-link", () => openLinks([i]))), h("strong", {}, label(i))), note,
+      h("div.keys", {}, acts.map(([n, ic, fn], k) => { const b = btn(n, ic, fn); b.append(h("kbd", {}, k + 1)); return b; }))));
+    $("modal").focus();
+    $("modal").onkeydown = (e) => { if (e.target !== note && acts[e.key - 1]) { e.preventDefault(); acts[e.key - 1][2](); } };
+  };
+  next();
+}
+
+function palette() {
+  const input = h("input", { placeholder: "Fikir, plan, video, repo axtar", "aria-label": "Axtarış" }), ul = h("ul", { role: "listbox" });
+  let hits = [], at = 0;
+  const all = [
+    ...[["Ev", "house", "home"], ["Gələnlər", "inbox", "inbox"], ["İdeyalar", "lightbulb", "ideas"], ["Planlar", "package", "plans"], ["Videolar", "play", "videos"], ["Tab tarixçəsi", "history", "tabs"], ...(state.settings.github ? [["GitHub", "github", "github"]] : [])].map(([n, ic, v]) => ({ n, q: n, k: "Bölmə", el: () => ico(ic), run: () => go(v) })),
+    { n: "Yeni plan", q: "yeni plan", k: "Əməliyyat", el: () => ico("plus"), run: () => askPlan((id) => go("plans", id)) }, { n: "Gələnləri ayır", q: "gələnləri ayır", k: "Əməliyyat", el: () => ico("layers"), run: sortInbox }, { n: "Ayarlar", q: "ayarlar tema", k: "Əməliyyat", el: () => ico("settings"), run: settings },
+    ...state.plans.map((p) => ({ n: p.name, q: [p.name, p.goal, ...p.steps.map((s) => s.text)].join(" "), k: p.done ? "Bitmiş plan" : "Plan", el: () => ico("package"), run: () => go("plans", p.id) })),
+    ...state.items.map((i) => ({ n: label(i), q: [i.title, i.note, ...allLinks(i).flatMap((l) => [l.url, l.title])].join(" "), k: i.done ? "Bitmiş" : NAMES[i.type], el: () => fav(i), run: () => openItem(i.id) })),
+    ...(state.settings.github && gh?.repos || []).map((r) => ({ n: r.name, q: `${r.name} ${r.about} github repo`, k: "Repo", el: () => ico("github"), run: () => native.open([r.url]) })),
+  ];
+  const low = (s) => s.toLocaleLowerCase("az");
+  const draw = () => {
+    const words = low(input.value).split(/\s+/).filter(Boolean);
+    hits = all.filter((x) => { const q = low(x.q); return words.every((w) => q.includes(w)); }).slice(0, 40);
+    at = Math.min(at, Math.max(0, hits.length - 1));
+    ul.replaceChildren(...hits.map((x, n) => h("li", { role: "option", "aria-selected": String(n === at), onclick: () => run(n) }, x.el(), h("span.cut", {}, x.n), h("small", {}, x.k))));
+    if (!hits.length) ul.append(h("li", { onclick: () => { close(); capture(input.value); } }, ico("plus"), "Tapılmadı. Yeni fikir kimi saxla"));
+    ul.children[at]?.scrollIntoView({ block: "nearest" });
+  };
+  const run = (n) => { close(); hits[n].run(); };
+  const close = modal("find", input, ul);
+  input.oninput = () => { at = 0; draw(); };
+  input.onkeydown = (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); at = (at + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % (hits.length || 1); draw(); }
+    if (e.key === "Enter") { e.preventDefault(); if (hits.length) run(at); else ul.firstChild.click(); }
+  };
+  draw(); input.focus();
+}
+
+function saveBackup() {
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ items: state.items, plans: state.plans }, null, 2)], { type: "application/json" }));
+  h("a", { href: url, download: "miyo-ehtiyat.json" }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+function readBackup() {
+  const file = h("input", { type: "file", accept: ".json" });
+  file.onchange = async () => {
+    try {
+      const d = JSON.parse(await file.files[0].text());
+      const from = Array.isArray(d) ? migrate(d) : { items: d.items.map(cleanItem), plans: d.plans.map(cleanPlan) };
+      const fresh = (list, have) => list.filter((x) => !have.some((y) => y.id === x.id));
+      const items = fresh(from.items, state.items);
+      $("modal").close();
+      change(`${items.length} qeyd bərpa olundu`, () => { state.items.push(...items); state.plans.push(...fresh(from.plans, state.plans)); });
+    } catch { toast("Bu fayl Miyo-nun ehtiyat nüsxəsi deyil."); }
+  };
+  file.click();
+}
+
+async function settings() {
+  info = await native.info();
+  const s = state.settings;
+  const save = () => { persist(); render(); };
+  const check = (text, on, fn) => h("label.row", {}, h("input", { type: "checkbox", checked: on, onchange: (e) => fn(e.target.checked) }), text);
+  const user = h("input", { value: s.githubUser, placeholder: "GitHub istifadəçi adın", "aria-label": "GitHub istifadəçi adı", spellcheck: "false" });
+  const token = h("input", { type: "password", placeholder: info.hasToken ? "Açar saxlanılıb" : "Oxuma açarı (istəyə görə)", "aria-label": "GitHub oxuma açarı", autocomplete: "off" });
+  const saveGh = async (e) => {
+    e.preventDefault();
+    s.githubUser = user.value.trim().replace(/^@|^https:\/\/github\.com\//g, "").replace(/\/.*$/, "");
+    save();
+    if (token.value.trim()) { const err = await native.setToken(token.value); token.value = ""; if (err) return toast(err); }
+    gh = null; await loadGithub(true);
+    toast(gh?.error || (gh ? "GitHub qoşuldu" : "İstifadəçi adını yaz"));
+  };
+  modal("", h("div.row", { style: "margin-bottom:18px" }, h("h1.grow", {}, "Ayarlar"), iconBtn("Bağla", "x", () => $("modal").close())),
+    h("div.set", {}, h("h2", {}, "Görünüş"), h("div.seg", { style: "justify-self:start" }, [["system", "Sistem"], ["light", "Açıq"], ["dark", "Tünd"]].map(([v, n]) => h("button", { type: "button", "aria-pressed": String(s.theme === v), onclick: () => { s.theme = v; native.theme(v); save(); settings(); } }, n)))),
+    h("div.set", {}, h("h2", {}, "GitHub"), check("Mən developerəm, GitHub bölməsini göstər", s.github, (on) => { s.github = on; save(); settings(); if (on) loadGithub(); }),
+      s.github && h("form", { style: "display:grid;gap:9px", onsubmit: saveGh }, user, token,
+        h("p.soft.small", {}, "Açıq repolar üçün ad kifayətdir. Şəxsi repoları da görmək üçün GitHub-da yalnız oxuma icazəli (Metadata: read) fine-grained açar yarat. Açar bu kompüterdə şifrələnib saxlanılır."),
+        h("div.row.wrap", {}, h("button.btn.go", {}, "Qoş"), btn("Açar yarat", "external-link", () => native.open(["https://github.com/settings/personal-access-tokens/new"])), info.hasToken && btn("Açarı sil", "trash-2", async () => { await native.setToken(""); gh = null; settings(); loadGithub(true); })))),
+    h("div.set", {}, h("h2", {}, "Brauzer köməkçisi"), h("p.soft", {}, state.helperSeen ? `Qoşulub, son əlaqə ${ago(state.helperSeen)}.` : "Hələ qoşulmayıb."), check("Açıq tabların siyahısını itməsin deyə yadda saxla", s.history, (on) => { s.history = on; save(); if (!on) native.clearHistory(); }), h("div", {}, btn("Köməkçi qovluğunu aç", "folder-open", native.helperFolder))),
+    h("div.set", {}, h("h2", {}, "Kompüter"), check("Kompüter açılanda Miyo da başlasın", info.startup, native.startup), info.win && h("div", {}, btn("Masaüstünə qısayol qoy", "monitor-down", async () => toast(await native.shortcut() ? "Qısayol masaüstündədir" : "Qısayol yaradıla bilmədi")))),
+    h("div.set", {}, h("h2", {}, "Məlumatların"), h("p.soft", {}, "Hər şey yalnız bu kompüterdədir. Miyo gündə bir dəfə özü ehtiyat nüsxə çıxarır."), h("div.row.wrap", {}, btn("Nüsxə yüklə", "download", saveBackup), btn("Nüsxədən bərpa et", "upload", readBackup), btn("Avtomatik nüsxələr", "folder-open", native.backupFolder)), h("p.soft.small", {}, `Miyo ${info.version}`)));
+}
+
+function welcome() {
+  const s = state.settings;
+  const end = () => { s.welcomed = true; persist(); $("modal").close(); render(); $("capture")?.focus(); };
+  const user = h("input", { placeholder: "GitHub istifadəçi adın", "aria-label": "GitHub istifadəçi adı", spellcheck: "false" });
+  modal("", h("div", { style: "display:grid;gap:16px" }, h("img", { src: "miyo.svg", alt: "", width: 92 }), h("h1", {}, "Miyo-ya xoş gəldin"),
+    h("p", {}, "Tabları açıq saxlamağa ehtiyac yoxdur. Link, ideya, plan və videolar burada qalır, sən brauzeri rahat bağlayırsan."),
+    h("div", {}, h("strong", {}, "GitHub istifadə edirsən?"), h("p.soft", {}, "Edirsənsə, profilin və repoların Miyo-da ayrıca bölmə olur. Sonra ayarlardan da qoşa bilərsən.")),
+    h("form.row", { onsubmit: (e) => { e.preventDefault(); const v = user.value.trim(); if (!v) return user.focus(); s.github = true; s.githubUser = v; end(); loadGithub(true); } }, user, h("button.btn.go", {}, "Qoş")),
+    h("div", {}, btn("GitHub-sız davam et", null, end))));
+  $("modal").addEventListener("close", () => { if (!s.welcomed) { s.welcomed = true; persist(); } }, { once: true });
+}

@@ -1,48 +1,70 @@
 const $ = (id) => document.getElementById(id);
-const API = "http://127.0.0.1:47615";
-const TYPES = { inbox: "📥 Gələnlər", idea: "💡 İdeya", plan: "🗺️ Plan", watch: "🎬 Sonra baxılacaq", pinned: "📌 Daimi" };
-const isWeb = (url) => /^https?:\/\//i.test(url || "");
-let tab;
+let tabs = [], dest = "inbox";
+const picked = new Set();
+const say = (t) => ($("status").textContent = t);
 
-// App cavab verməsə xəta atılır və tab bağlanmır.
-async function send(items) {
-  const res = await fetch(API + "/items", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(items) });
-  if (!res.ok) throw new Error(res.status);
+function draw() {
+  $("count").textContent = tabs.length ? `${picked.size}/${tabs.length} tab seçilib` : "Saxlanılacaq tab yoxdur";
+  $("all").textContent = picked.size === tabs.length ? "Heç birini" : "Hamısını seç";
+  $("tabs").replaceChildren(...tabs.map((t) => {
+    const row = document.createElement("label"), box = document.createElement("input"), name = document.createElement("span");
+    box.type = "checkbox"; box.checked = picked.has(t.id);
+    box.onchange = () => { box.checked ? picked.add(t.id) : picked.delete(t.id); draw(); };
+    name.textContent = t.title || t.url; name.title = t.url;
+    row.append(box);
+    if (slim(t).icon) { const i = new Image(); i.src = slim(t).icon; i.onerror = () => i.remove(); row.append(i); }
+    row.append(name);
+    return row;
+  }));
 }
-const fail = () => ($("status").textContent = "Miyo appı açıq deyil. Onu açıb yenidən yoxla.");
-const current = () => ({
-  url: isWeb(tab.url) ? tab.url : "",
-  title: $("title").value.trim() || tab.title,
-  note: $("note").value.trim(),
-  type: $("type").value,
-  group: $("group").value.trim(),
-});
+function drawDest() {
+  $("dest").replaceChildren(...[["inbox", "Gələnlər"], ["idea", "İdeya"], ["plan", "Plan"], ["video", "Video"], ["pin", "Daimi"]].map(([v, n]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = n; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", dest === v);
+    b.onclick = () => { dest = v; drawDest(); };
+    return b;
+  }));
+  $("plan").hidden = dest !== "plan";
+  $("name").hidden = dest !== "plan" || $("plan").value !== "";
+}
+function setPlans(plans, keep) {
+  $("plan").replaceChildren(...plans.map((p) => new Option(p.name, p.id)), new Option("+ Yeni plan", ""));
+  if (keep) $("plan").value = keep;
+  drawDest();
+}
 
-async function closeTabs(ids) {
-  const open = await chrome.tabs.query({ currentWindow: true });
-  if (open.every((t) => ids.includes(t.id))) await chrome.tabs.create({});
-  await chrome.tabs.remove(ids);
+async function save(close) {
+  const chosen = tabs.filter((t) => picked.has(t.id));
+  if (!chosen.length) return say("Əvvəlcə tab seç.");
+  const newPlan = dest === "plan" && !$("plan").value ? $("name").value.trim() : "";
+  if (dest === "plan" && !$("plan").value && !newPlan) { $("name").focus(); return say("Planın adını yaz."); }
+  try {
+    // App cavab verməsə, heç bir tab bağlanmır.
+    await send("/items", { items: chosen.map(slim), note: $("note").value, dest: dest === "plan" ? { planId: $("plan").value, newPlan } : { type: dest } });
+  } catch { return say("Miyo açıq deyil. Appı açıb yenidən yoxla, tabların yerindədir."); }
+  const { plans } = await send("/hello").catch(() => ({ plans: [] }));
+  setPlans(plans, newPlan ? plans.find((p) => p.name === newPlan)?.id : $("plan").value);
+  if (close) {
+    const ids = chosen.map((t) => t.id);
+    // Pəncərədə başqa tab qalmasa, boş tab açılır ki, brauzer bağlanmasın.
+    if ((await chrome.tabs.query({ currentWindow: true })).every((t) => ids.includes(t.id))) await chrome.tabs.create({ active: false });
+    await chrome.tabs.remove(ids);
+    tabs = tabs.filter((t) => !picked.has(t.id));
+  }
+  picked.clear(); $("note").value = ""; $("name").value = "";
+  draw();
+  say(`${chosen.length} tab saxlanıldı.${tabs.length ? " Qalanlardan da seçə bilərsən." : ""}`);
 }
 
 (async () => {
-  [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  $("title").value = tab.title || "";
-  $("type").append(...Object.entries(TYPES).map(([v, t]) => new Option(t, v)));
+  tabs = (await chrome.tabs.query({ currentWindow: true })).filter((t) => isWeb(t.url));
+  const active = tabs.find((t) => t.active);
+  if (active) { picked.add(active.id); if (/youtube\.com\/(watch|shorts)|youtu\.be\//.test(active.url)) dest = "video"; }
+  draw(); drawDest();
+  $("all").onclick = () => { if (picked.size === tabs.length) picked.clear(); else tabs.forEach((t) => picked.add(t.id)); draw(); };
+  $("plan").onchange = drawDest;
+  $("keep").onclick = () => save(false);
+  $("form").onsubmit = (e) => { e.preventDefault(); save(true); };
+  try { setPlans((await send("/hello")).plans); } catch { say("Miyo açıq deyil. Saxlamaq üçün appı aç."); }
   $("note").focus();
-  fetch(API + "/groups").then((r) => r.json()).then((g) => $("groups").append(...g.map((n) => new Option(n)))).catch(fail);
-
-  $("form").onsubmit = async (e) => {
-    e.preventDefault();
-    try { await send([current()]); } catch { return fail(); }
-    if (isWeb(tab.url)) await closeTabs([tab.id]);
-    window.close();
-  };
-  $("keep").onclick = async () => { try { await send([current()]); $("status").textContent = "Saxlanıldı ✓"; } catch { fail(); } };
-  $("all").onclick = async () => {
-    const tabs = (await chrome.tabs.query({ currentWindow: true })).filter((t) => isWeb(t.url) && !t.pinned);
-    if (!tabs.length) return ($("status").textContent = "Yığılacaq tab yoxdur.");
-    if (!confirm(`${tabs.length} tab Gələnlərə yazılıb bağlanacaq. Davam edək?`)) return;
-    try { await send([...tabs].reverse().map((t) => ({ url: t.url, title: t.title, type: "" }))); } catch { return fail(); }
-    await closeTabs(tabs.map((t) => t.id));
-  };
 })();

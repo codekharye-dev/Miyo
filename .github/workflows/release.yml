@@ -15,6 +15,7 @@ jobs:
         working-directory: app
         run: |
           npm ci
+          npm test
           npm run build:win
       - name: Zip hazırla
         run: |
@@ -26,4 +27,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $v = (Get-Content app/package.json | ConvertFrom-Json).version
-          gh release create "v$v" Miyo-win.zip --target $env:GITHUB_SHA --title "Miyo v$v (Windows)" --notes "Zipi çıxarın və Miyo.exe faylını açın. Brauzer köməkçisi extension qovluğundadır."
+          gh release create "v$v" Miyo-win.zip --target $env:GITHUB_SHA --title "Miyo v$v (Windows)" --notes "Zipi çıxarın və Miyo.exe faylını açın. Yeniliklər README-dədir. Brauzer köməkçisi extension qovluğundadır."

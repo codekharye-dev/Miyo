@@ -1,33 +1,48 @@
+<img src="app/ui/miyo.svg" width="120" alt="Qutudakı pişik Miyo">
+
 # Miyo
 
-<img src="app/miyo.svg" width="140" alt="Miyo">
+"Yadımda qalsın" deyə açıq saxladığın tablar üçün qutu. Linki niyə lazım olduğu ilə birlikdə saxla, tabı rahat bağla.
 
-Bələdçin **Miyo**: qutudakı pişik tablarını saxlayır.
-
-"Yadımda qalsın" deyə açıq saxlanan tablar üçün rəf: niyə lazım olduğunu yaz, saxla, tabı bağla.
+![Ev səhifəsi](docs/ev.png)
 
 ## Nə edir
-- Ayrıca Windows proqramı: bölmələr (Gələnlər, İdeya, Plan, Sonra baxılacaq, Daimi), qruplar, axtarış, linksiz fikirlər
-- `Ctrl+Alt+S`: hər yerdən yeni fikir (kopyalanmış link avtomatik yazılır)
-- Brauzer köməkçisi (`Alt+Shift+S`): tabı qeydlə appa göndərib bağlayır, bütün tabları bir kliklə yığır
-- Saatın yanında işləyir, ehtiyat nüsxə (JSON) və bərpa
+
+- **Tabları qrup-qrup ayırır.** Brauzerdə `Alt+Shift+S` bas: ikisini bir plana, ikisini bir ideyaya, birini daimi yerə göndər. Saxlanılan tablar bağlanır.
+- **Planlar.** Hər plan bir qutudur: linklər, videolar, məqsəd və addımlar. Bütün linklərini bir kliklə açırsan.
+- **İdeyalar.** Bir fikrə bir neçə link bağlanır. Köhnə ideyaları Miyo özü yada salır.
+- **Videolar.** YouTube linkləri özü növbəyə düşür.
+- **Tab tarixçəsi.** Brauzer bağlansa və ya çöksə, açıq tabların siyahısı qalır və bərpa olunur.
+- **Xatırlatmalar**, `Ctrl+K` axtarışı, hər yerdən `Ctrl+Alt+S` ilə tez saxlama, geri alma, açıq və tünd görünüş, gündəlik ehtiyat nüsxə.
+- **GitHub (istəyə görə).** Developersənsə, profilin, repoların və son hərəkətlərin ayrıca bölmə olur. Deyilsənsə, heç görünmür.
+
+| Plan | Brauzer köməkçisi |
+|---|---|
+| ![Plan səhifəsi](docs/plan.png) | ![Köməkçi](docs/komekci.png) |
 
 ## Quraşdırma (Windows)
-1. `Miyo-win` arxivini daimi bir qovluğa çıxarın, `Miyo.exe` faylını açın. Proqram imzalanmayıb, ona görə Windows xəbərdarlıq göstərə bilər.
-2. Brauzer köməkçisi: `chrome://extensions` (Edge: `edge://extensions`) açın, **Developer mode**-u yandırın, **Load unpacked** ilə `extension` qovluğunu seçin.
 
-Köməkçi işləməsi üçün app açıq olmalıdır. Məlumatlar `%APPDATA%\\Miyo\\items.json` faylında saxlanılır.
+1. [Releases](https://github.com/codekharye-dev/Miyo/releases) bölməsindən `Miyo-win.zip` faylını yüklə, daimi bir qovluğa çıxar və `Miyo.exe`-ni aç. Proqram imzalanmayıb, ona görə Windows xəbərdarlıq göstərə bilər.
+2. Brauzerdə genişlənmələr səhifəsini aç (`chrome://extensions`, `brave://extensions`, `edge://extensions`), **Developer mode**-u yandır, **Load unpacked** ilə `extension` qovluğunu seç.
 
-## Mənbə koddan işə salma
+## Məxfilik
+
+Qeydlər və tab tarixçəsi yalnız sənin kompüterində saxlanılır, hesab lazım deyil. Miyo internetə yalnız saxladığın linkin başlığını və ikonasını, video şəkillərini və qoşmusansa GitHub məlumatını almaq üçün çıxır. Gizli pəncərələr tarixçəyə yazılmır, tarixçəni ayarlardan söndürmək olar.
+
+## Mənbə koddan
+
 ```
 cd app
 npm install
-npm start
+npm start      # appı açır
+npm test       # testlər
 npm run build:win
 ```
 
-## Plan
+## Növbəti
+
 - [x] Windows
 - [ ] macOS
-- [ ] iPhone
-- [ ] Sinxronizasiya
+- [ ] iPhone və cihazlar arası sinxronizasiya
+
+İkonlar: [Lucide](https://lucide.dev) (ISC). Şriftlər: Onest və Unbounded (OFL).

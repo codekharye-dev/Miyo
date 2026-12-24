@@ -1,12 +1,13 @@
 {
   "name": "miyo",
   "productName": "Miyo",
-  "version": "0.1.1",
-  "description": "Tabları açıq saxlamamaq üçün rəf",
+  "version": "0.2.0",
+  "description": "Tabları açıq saxlamamaq üçün qutu",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "build:win": "electron-packager . Miyo --platform=win32 --arch=x64 --out=../dist --overwrite"
+    "build:win": "electron-packager . Miyo --platform=win32 --arch=x64 --icon=icons/icon.ico --out=../dist --overwrite",
+    "test": "node --test ../test/model.test.js"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",
