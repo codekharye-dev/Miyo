@@ -1,0 +1,29 @@
+name: Release (Windows)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Appı yığ
+        working-directory: app
+        run: |
+          npm ci
+          npm run build:win
+      - name: Zip hazırla
+        run: |
+          Copy-Item -Recurse extension dist/Miyo-win32-x64/extension
+          Copy-Item README.md dist/Miyo-win32-x64/
+          Compress-Archive -Path dist/Miyo-win32-x64 -DestinationPath Miyo-win.zip
+      - name: Release dərc et
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = (Get-Content app/package.json | ConvertFrom-Json).version
+          gh release create "v$v" Miyo-win.zip --target $env:GITHUB_SHA --title "Miyo v$v (Windows)" --notes "Zipi çıxarın və Miyo.exe faylını açın. Brauzer köməkçisi extension qovluğundadır."
