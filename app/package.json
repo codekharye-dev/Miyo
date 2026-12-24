@@ -1,7 +1,7 @@
 {
   "name": "miyo",
   "productName": "Miyo",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Tabları açıq saxlamamaq üçün rəf",
   "main": "main.js",
   "scripts": {

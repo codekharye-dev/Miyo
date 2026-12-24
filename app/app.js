@@ -30,7 +30,7 @@ function card(item) {
 
 // Miyo vəziyyətə baxıb bir cümlə deyir; yeni qeyd gələndə tullanır.
 let count = null;
-function miyo() {
+function mascot() {
   const active = items.filter((i) => !i.done);
   const added = count !== null && items.length > count;
   count = items.length;
@@ -51,7 +51,7 @@ function render() {
     el("button", { className: v === view ? "active" : "", onclick: () => { view = v; render(); } },
       el("span", { textContent: t }), el("span", { textContent: items.filter((i) => inView(i, v)).length }))));
 
-  miyo();
+  mascot();
   const q = $("search").value.trim().toLocaleLowerCase("az");
   // Axtarış zamanı bütün bölmələrdə, bitənlər daxil, axtarılır.
   const shown = items.filter((i) => q
