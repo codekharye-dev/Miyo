@@ -1,0 +1,29 @@
+:root{--bg:#f6f6f8;--card:#fff;--text:#1c1c22;--muted:#6b6b76;--line:#e3e3e8;--accent:#5b5bd6}
+@media (prefers-color-scheme:dark){:root{--bg:#17171b;--card:#222228;--text:#eeeef2;--muted:#9a9aa6;--line:#33333c;--accent:#8a8af0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,sans-serif}
+input,select,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+button{cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.popup{width:340px;padding:12px;display:grid;gap:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.layout{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+aside{border-right:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;position:sticky;top:0;height:100vh}
+.miyo{padding:12px;text-align:center}.miyo img{width:120px}.miyo p{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:0;overflow-wrap:anywhere}
+.jump{animation:jump .6s ease 2}@keyframes jump{50%{transform:translateY(-12px)}}
+@media (prefers-reduced-motion:reduce){.jump{animation:none}}
+nav{padding:16px;display:flex;flex-direction:column;gap:4px}
+nav button{text-align:left;border:0;background:none;display:flex;justify-content:space-between}
+nav button.active{background:var(--card);font-weight:600}
+main{padding:20px;max-width:900px;width:100%}
+.top{display:flex;gap:8px;margin-bottom:16px}.top input{flex:1}
+h2{font-size:13px;color:var(--muted);margin:18px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.card a,.card strong{color:var(--text);font-weight:600;text-decoration:none;overflow-wrap:anywhere}
+.card .note{margin:4px 0;white-space:pre-wrap}
+.card .meta{color:var(--muted);font-size:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.card .meta button,.card .meta select{padding:2px 8px;font-size:12px}
+.card.done{opacity:.55}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);width:min(440px,92vw)}
+dialog form{display:grid;gap:8px}
+.empty{color:var(--muted);padding:40px 0;text-align:center}

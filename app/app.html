@@ -1,0 +1,16 @@
+<!doctype html><html lang="az"><head><meta charset="utf-8"><title>Miyo</title><link rel="stylesheet" href="style.css"></head>
+<body><div class="layout">
+  <aside><nav id="nav"></nav><div class="miyo"><p id="say" aria-live="polite"></p><img id="cat" src="miyo.svg" alt="Miyo"></div></aside>
+  <main>
+    <div class="top"><input id="search" type="search" placeholder="Axtar: başlıq, qeyd, qrup, link"><button class="primary" id="add">+ Fikir</button><button id="export">Ehtiyat nüsxə</button><button id="import">Bərpa et</button><input type="file" id="file" accept=".json" hidden></div>
+    <div id="list"></div>
+  </main>
+</div>
+<dialog id="dialog"><form method="dialog" id="edit">
+  <input name="title" placeholder="Başlıq" required>
+  <input name="url" type="url" placeholder="Link (istəyə görə)">
+  <textarea name="note" rows="4" placeholder="Qeyd"></textarea>
+  <div class="row"><select name="type"></select><input name="group" placeholder="Qrup"></div>
+  <div class="row"><button value="cancel" formnovalidate>Ləğv et</button><button class="primary" value="ok">Saxla</button></div>
+</form></dialog>
+<script src="store.js"></script><script src="app.js"></script></body></html>
