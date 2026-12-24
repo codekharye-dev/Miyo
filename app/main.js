@@ -6,6 +6,7 @@ const { isWeb, isFile } = require("./lib/model.js");
 const data = require("./lib/data.js");
 const web = require("./lib/web.js");
 const { serve } = require("./lib/server.js");
+const local = require("./lib/local.js");
 
 const WIN = process.platform === "win32";
 const icon = path.join(__dirname, "icons", WIN ? "icon.ico" : "128.png");
@@ -61,6 +62,20 @@ async function watchClipboard(on) {
     if (turn === clipTurn) clipTimer = setTimeout(look, 700);
   };
   look();
+}
+
+// AI cavabı kopyalananda götürülür: yalnız bu sorğunun kodu olan mətn qayıdır, qalanına baxılmır.
+let aiTurn = 0;
+async function waitAnswer(code, before) {
+  const skip = before.replace(/\r\n/g, "\n");
+  const turn = (aiTurn += 1);
+  while (turn === aiTurn) {
+    // Windows sətir sonlarını dəyişir, müqayisə üçün eyniləşdirilir.
+    const t = (await clipboard.readText().catch(() => "")).replace(/\r\n/g, "\n");
+    if (turn === aiTurn && t !== skip && t.includes(code) && t.includes("rows")) { show(); return t; }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  return "";
 }
 
 // Mini rejim: not digər pəncərələrin üstündə, ekranın kənarında qalır.
@@ -128,6 +143,7 @@ const handlers = {
   "clip-copy": (t) => { lastClip = t; return clipboard.writeText(t); },
   "clip-clear": () => { clips = []; return clips; },
   "copy-secret": (t) => { secret = t; return clipboard.writeText(t); },
+  "ai-models": local.models, "ai-run": local.run, "ai-wait": waitAnswer, "ai-stop": () => { aiTurn += 1; local.stop(); },
   "clear-history": () => { state.sessions = []; state.live = null; changed(); },
   "drop-session": (id) => { state.sessions = state.sessions.filter((s) => s.id !== id); changed(); },
   theme: (t) => { nativeTheme.themeSource = t; paintBar(); },

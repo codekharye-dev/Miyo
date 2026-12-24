@@ -25,6 +25,7 @@ function fix(method, body) {
   const base = (BLANK[method] || BLANK.free)(), b = body && typeof body === "object" ? body : {};
   for (const [k, v] of Object.entries(base)) if (Array.isArray(v) ? !Array.isArray(b[k]) : typeof b[k] !== typeof v || b[k] === null) b[k] = v;
   if (method === "free" && !b.blocks.some((x) => x?.k === "text")) b.blocks.push({ k: "text", v: "" });
+  if (method === "cornell") for (const r of b.rows) { r.q = String(r.q || ""); r.a = String(r.a || ""); }
   if (method === "matrix") b.q = [0, 1, 2, 3].map((n) => (Array.isArray(b.q[n]) ? b.q[n] : []));
   return b;
 }

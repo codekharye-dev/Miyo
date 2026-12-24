@@ -6,7 +6,7 @@ const { cleanItem, cleanPlan, migrate, filesIn, isFile } = require("./model.js")
 const dir = () => app.getPath("userData");
 const file = () => path.join(dir(), "data.json");
 const backups = () => path.join(dir(), "backups");
-const DEFAULTS = { theme: "system", github: false, githubUser: "", history: true, welcomed: false, clipboard: false, colors: [] };
+const DEFAULTS = { theme: "system", github: false, githubUser: "", history: true, welcomed: false, clipboard: false, colors: [], ai: "claude" };
 const blank = () => ({ version: 2, items: [], plans: [], settings: { ...DEFAULTS }, sessions: [], live: null, helperSeen: 0 });
 
 const json = (p) => JSON.parse(fs.readFileSync(p, "utf8"));

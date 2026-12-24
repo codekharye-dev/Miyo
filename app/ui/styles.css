@@ -200,7 +200,7 @@ dialog.find{padding:0;align-self:start;margin-top:11vh;width:min(620px,94vw)}
 dialog.wide{width:min(980px,95vw)}
 .how{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
 .how p{display:flex;gap:9px;margin-top:11px;line-height:1.45}
-.how b,.feyn b,.story>li>b{flex:none;display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:var(--box);color:var(--box-ink);font-weight:700;font-size:13px}
+.how b,.feyn b,.story>li>b,.send b{flex:none;display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:var(--box);color:var(--box-ink);font-weight:700;font-size:13px}
 
 .notes{columns:3 236px;column-gap:14px}
 .note{display:block;width:100%;break-inside:avoid;margin-bottom:14px;background:var(--card);border-radius:4px;padding:15px 16px 12px;position:relative;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%)}
@@ -243,6 +243,12 @@ figcaption input{border:0;border-radius:0;background:none;padding:11px 14px;colo
 .cornell .pair{display:grid;grid-template-columns:minmax(120px,30%) 1fr 32px;align-items:start}
 .cornell.quiz .pair{grid-template-columns:minmax(120px,40%) 1fr}
 .cornell textarea{border-color:transparent;background:none;border-radius:0;min-height:48px;padding:12px 15px;user-select:text}
+.cornell p.q{padding:12px 15px;margin:0;overflow-wrap:anywhere;user-select:text}
+.quiz .shown{display:grid;gap:7px;border-top:1px solid var(--line)}
+.quiz .pair{border-left:4px solid transparent}.quiz .m2{border-left-color:#2F9E7B}.quiz .m1{border-left-color:var(--box)}.quiz .m0{border-left-color:var(--bad)}
+.send{list-style:none;margin:0;padding:0;display:grid;gap:11px}.send li{display:flex;gap:10px}
+.warn{color:var(--bad)}.think{animation:think 1.6s ease-in-out infinite}@keyframes think{50%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.think{animation:none}}
 .cornell .q{border-right:2px solid var(--box);font-weight:600;height:100%}
 .cornell .pair+.pair{border-top:1px solid var(--line)}
 .pair .ib{margin-top:8px;opacity:0}.pair:hover .ib,.pair .ib:focus-visible{opacity:1}

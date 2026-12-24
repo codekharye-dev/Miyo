@@ -77,6 +77,7 @@ function notePage(i) {
   const text = () => `${i.title ? `# ${i.title}\n\n` : ""}${toMarkdown(i.method, i.body)}${i.url ? `\n\n${i.url}` : ""}`;
   return [h("div.notebar", {}, btn("Notlar", "chevron-left", () => go("notes")), h("span.grow"),
     btn("Necə işləyir?", "circle-question-mark", () => guide(m.id)), miniOn ? btn("Böyüt", "maximize-2", () => setMini(false), "go") : btn("Yanımda saxla", "picture-in-picture-2", () => setMini(true)),
+    m.id !== "cornell" && iconBtn("Bu notdan imtahan sualları hazırla", "graduation-cap", () => { const t = toMarkdown(i.method, i.body); if (!plain(i.method, i.body)) return toast("Not hələ boşdur"); makeCards(newNote("cornell", { title: `${label(i)}: imtahan`, planId: i.planId }).id, t); }),
     iconBtn("Markdown kimi kopyala", "copy", () => { native.clipCopy(text()); toast("Not kopyalandı. GitHub, Notion və ya mesaja yapışdır."); }),
     iconBtn("PDF kimi saxla", "printer", async () => { flush(); document.body.classList.add("printing"); try { if (await native.printNote(i.title || "Miyo notu")) toast("PDF saxlanıldı"); } catch { toast("PDF yazılmadı. Fayl başqa proqramda açıqdırsa, bağla."); } document.body.classList.remove("printing"); }),
     iconBtn("Plan, xatırlatma və linklər", "settings", () => openItem(i.id, true)),
@@ -131,13 +132,15 @@ const EDITORS = {
     const real = b.rows.filter((r) => r.t || r.done), done = real.filter((r) => r.done).length;
     return [h("div.list", {}, rows(b.rows, saved, redraw, { hint: "İlk iş" })), h("div.meter", { style: "margin-top:16px" }, h("div.bar", {}, h("i", { style: `width:${real.length ? (done / real.length) * 100 : 0}%` })), h("span.soft.small", {}, real.length ? done === real.length ? "Hamısı bitdi" : `${done}/${real.length} bitdi` : "Enter növbəti sətri açır"))];
   },
-  cornell(b, saved, redraw) {
-    return [h("div.row", { style: "margin-bottom:12px" }, h("p.soft.grow", {}, quiz ? "Suala cavab ver, sonra üstünə kliklə və yoxla." : "Sağda qeyd, solda onun cavab verdiyi sual."), btn(quiz ? "Yazmağa qayıt" : "Özünü yoxla", quiz ? "pen-line" : "eye-off", () => { quiz = !quiz; redraw(); }, quiz ? "go" : "")),
-      h("div.cornell", { class: quiz ? "quiz" : "" }, b.rows.map((r, n) => h("div.pair", {},
+  cornell(b, saved, redraw, i) {
+    if (quiz) return quizPage(b, saved, redraw, i);
+    return [h("div.row.wrap", { style: "margin-bottom:12px" }, h("p.soft.grow", {}, "Sağda qeyd, solda onun cavab verdiyi sual."),
+        btn("AI ilə hazırla", "graduation-cap", () => makeCards(i.id)), halves(b).length > 0 && btn("Boşları doldur", "pencil", () => fillCards(i.id, b)), btn("Özünü yoxla", "eye-off", () => { quiz = true; resetQuiz(); redraw(); }, "go")),
+      h("div.cornell", {}, b.rows.map((r, n) => h("div.pair", {},
         area(r, "q", saved, { class: "q", placeholder: "Sual", "aria-label": `Sual ${n + 1}`, "data-q": String(n) }),
-        quiz ? h("button.hide", { type: "button", onclick: (e) => e.currentTarget.replaceWith(h("p.shown", {}, r.a || "Burada qeyd yoxdur.")) }, "Cavabı göstər") : area(r, "a", saved, { placeholder: "Qeyd", "aria-label": `Qeyd ${n + 1}`, "data-a": String(n) }),
-        !quiz && iconBtn("Sətri sil", "x", () => { b.rows.splice(n, 1); if (!b.rows.length) b.rows.push({ q: "", a: "" }); saved(); redraw(); }))),
-        !quiz && h("button.more", { type: "button", onclick: () => { b.rows.push({ q: "", a: "" }); saved(); redraw(`[data-a="${b.rows.length - 1}"]`); } }, ico("plus"), "Növbəti qeyd"),
+        area(r, "a", saved, { placeholder: "Qeyd", "aria-label": `Qeyd ${n + 1}`, "data-a": String(n) }),
+        iconBtn("Sətri sil", "x", () => { b.rows.splice(n, 1); if (!b.rows.length) b.rows.push({ q: "", a: "" }); saved(); redraw(); }))),
+        h("button.more", { type: "button", onclick: () => { b.rows.push({ q: "", a: "" }); saved(); redraw(`[data-a="${b.rows.length - 1}"]`); } }, ico("plus"), "Növbəti qeyd"),
         h("label.sum", {}, h("strong", {}, "Xülasə"), area(b, "sum", saved, { placeholder: "Bütün dərs iki cümlə ilə" })))];
   },
   map: mapEditor,
