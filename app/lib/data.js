@@ -1,12 +1,12 @@
 const { app } = require("electron");
 const fs = require("fs");
 const path = require("path");
-const { cleanItem, cleanPlan, migrate } = require("./model.js");
+const { cleanItem, cleanPlan, migrate, filesIn, isFile } = require("./model.js");
 
 const dir = () => app.getPath("userData");
 const file = () => path.join(dir(), "data.json");
 const backups = () => path.join(dir(), "backups");
-const DEFAULTS = { theme: "system", github: false, githubUser: "", history: true, welcomed: false };
+const DEFAULTS = { theme: "system", github: false, githubUser: "", history: true, welcomed: false, clipboard: false, colors: [] };
 const blank = () => ({ version: 2, items: [], plans: [], settings: { ...DEFAULTS }, sessions: [], live: null, helperSeen: 0 });
 
 const json = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
@@ -44,4 +44,21 @@ function dailyBackup() {
   for (const f of all.slice(0, -14)) fs.unlinkSync(path.join(backups(), f));
 }
 
-module.exports = { load, save, dailyBackup, backups, dir };
+const files = () => path.join(dir(), "files");
+function saveFile(bytes, ext) {
+  const name = `${globalThis.crypto.randomUUID()}.${ext}`;
+  if (!isFile(name) || !bytes?.byteLength || bytes.byteLength > 80e6) throw new Error("Fayl qəbul edilmədi.");
+  fs.mkdirSync(files(), { recursive: true });
+  fs.writeFileSync(path.join(files(), name), Buffer.from(bytes));
+  return name;
+}
+// Nə indiki məlumatda, nə də ehtiyat nüsxələrdə adı keçməyən fayllar silinir.
+function sweepFiles(state) {
+  if (!fs.existsSync(files())) return;
+  const used = filesIn(state.items);
+  try { for (const f of fs.existsSync(backups()) ? fs.readdirSync(backups()) : []) filesIn(json(path.join(backups(), f)).items, used); }
+  catch { return; }
+  for (const f of fs.readdirSync(files())) if (isFile(f) && !used.has(f)) fs.unlinkSync(path.join(files(), f));
+}
+
+module.exports = { files, saveFile, sweepFiles, load, save, dailyBackup, backups, dir };

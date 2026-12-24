@@ -1,12 +1,14 @@
 // Yan panel, seçim zolağı, axtarış və dialoqlar.
 function closeDrawer() { itemOpen = null; $("drawer").hidden = true; }
-function openItem(id) {
+function openItem(id, panel) {
   const i = byId(id);
   if (!i) return;
+  const note = i.type === "note";
+  if (note && !panel) return openNote(id);
   itemOpen = id;
   const cur = () => byId(id);
   const set = (key, value) => { const x = cur(); if (x) { x[key] = value; commit(); } };
-  const redo = () => { commit(); openItem(id); };
+  const redo = () => { commit(); openItem(id, true); };
   const plans = h("select", { onchange: (e) => {
     if (e.target.value !== "new") { cur().planId = e.target.value || null; if (cur().type === "inbox" && cur().planId) cur().type = "link"; else if (cur().type === "link" && !cur().planId) cur().type = "inbox"; return redo(); }
     askPlan((pid) => { cur().planId = pid; if (cur().type === "inbox") cur().type = "link"; redo(); });
@@ -20,16 +22,17 @@ function openItem(id) {
   $("drawer").replaceChildren(
     h("div.row", {}, h("h2.grow", {}, "Təfərrüat"), iconBtn("Bağla", "x", closeDrawer)),
     h("label", {}, "Başlıq", h("input", { value: i.title, onchange: (e) => set("title", e.target.value.trim()) })),
-    h("label", {}, "Niyə saxlayıram?", h("textarea", { oninput: (e) => { cur().note = e.target.value; persist(); }, onchange: () => render(), placeholder: "Bununla nə edəcəyəm?" }, i.note)),
-    h("div.field", {}, "Harada", h("div.seg", {}, [["inbox", "Gələnlər"], ["idea", "İdeya"], ["video", "Video"], ["pin", "Daimi"]].map(([t, n]) =>
+    !note && h("label", {}, "Niyə saxlayıram?", h("textarea", { oninput: (e) => { cur().note = e.target.value; persist(); }, onchange: () => render(), placeholder: "Bununla nə edəcəyəm?" }, i.note)),
+    !note && h("div", {}, btn("Metodla geniş yaz", "notebook-pen", () => pickMethod((m) => { const x = cur(); newNote(m, { title: x.title, planId: x.planId, url: x.url, icon: x.icon, linkTitle: x.linkTitle || (x.url ? x.title : ""), links: structuredClone(x.links), body: seed(m, x.note) }); }))),
+    !note && h("div.field", {}, "Harada", h("div.seg", {}, [["inbox", "Gələnlər"], ["idea", "İdeya"], ["video", "Video"], ["pin", "Daimi"]].map(([t, n]) =>
       h("button", { type: "button", "aria-pressed": String(i.type === t || (t === "inbox" && i.type === "link" && !i.planId)), onclick: () => { const x = cur(); x.type = t; if (t === "inbox" || t === "pin") x.planId = null; redo(); } }, n)))),
     h("label", {}, "Plan", plans),
     h("div.field", {}, "Xatırlat", h("div.row.wrap", {}, new Date().getHours() < 19 && btn("Bu axşam", null, () => remind(at(0, 20))), btn("Sabah", null, () => remind(at(1, 10))), btn("Həftəyə", null, () => remind(at(7, 10))), i.remindAt && btn("Ləğv et", null, () => remind(null))), when),
     h("div.field", {}, "Linklər",
-      h("div", {}, allLinks(i).map((l) => h("div.row", {}, fav(l), h("button.cut.grow", { title: l.url, onclick: () => native.open([l.url]) }, label(l)), iconBtn("Linki çıxar", "x", () => { const x = cur(); if (l.main) x.url = ""; else x.links = x.links.filter((y) => y.url !== l.url); redo(); })))),
+      h("div", {}, allLinks(i).map((l) => h("div.row", {}, fav(l), h("button.cut.grow", { title: l.url, onclick: () => native.open([l.url]) }, label(l)), iconBtn("Telefonda aç (QR)", "qr-code", () => toPhone(l.url, label(l))), iconBtn("Linki çıxar", "x", () => { const x = cur(); if (l.main) x.url = ""; else x.links = x.links.filter((y) => y.url !== l.url); redo(); })))),
       h("form.row", { onsubmit: async (e) => { e.preventDefault(); const url = linkIn.value.trim(); if (!isWeb(url)) return toast("Link https:// ilə başlamalıdır."); const x = cur(); if (!x.url) x.url = url; else x.links.push({ url, title: "", icon: "" }); redo(); const t = await native.title(url); const l = cur()?.links.find((y) => y.url === url); if (l && t) { l.title = t; persist(); } } }, linkIn, h("button.btn", {}, "Bağla"))),
     h("div.gap"),
-    h("div.row.wrap", {}, i.url && btn("Aç", "external-link", () => openLinks(allLinks(cur())), "go"), btn(i.done ? "Qaytar" : "Bitdi", "check", () => { toggleDone(cur()); openItem(id); }), btn("Sil", "trash-2", () => removeItems([id]), "bad")));
+    h("div.row.wrap", {}, i.url && btn("Aç", "external-link", () => openLinks(allLinks(cur())), "go"), btn(i.done ? "Qaytar" : "Bitdi", "check", () => { toggleDone(cur()); openItem(id, true); }), btn("Sil", "trash-2", () => removeItems([id]), "bad")));
 }
 
 function drawBulk() {
@@ -102,19 +105,24 @@ function sortInbox() {
 }
 
 function palette() {
-  const input = h("input", { placeholder: "Fikir, plan, video, repo axtar", "aria-label": "Axtarış" }), ul = h("ul", { role: "listbox" });
+  const input = h("input", { placeholder: "Axtar və ya hesabla: 80 + 15%", "aria-label": "Axtarış" }), ul = h("ul", { role: "listbox" });
   let hits = [], at = 0;
+  loadRates().then(() => draw());
   const all = [
-    ...[["Ev", "house", "home"], ["Gələnlər", "inbox", "inbox"], ["İdeyalar", "lightbulb", "ideas"], ["Planlar", "package", "plans"], ["Videolar", "play", "videos"], ["Tab tarixçəsi", "history", "tabs"], ...(state.settings.github ? [["GitHub", "github", "github"]] : [])].map(([n, ic, v]) => ({ n, q: n, k: "Bölmə", el: () => ico(ic), run: () => go(v) })),
+    ...[["Ev", "house", "home"], ["Gələnlər", "inbox", "inbox"], ["İdeyalar", "lightbulb", "ideas"], ["Planlar", "package", "plans"], ["Notlar", "notebook-pen", "notes"], ["Videolar", "play", "videos"], ["Alətlər", "wrench", "tools"], ["Tab tarixçəsi", "history", "tabs"], ...(state.settings.github ? [["GitHub", "github", "github"]] : [])].map(([n, ic, v]) => ({ n, q: n, k: "Bölmə", el: () => ico(ic), run: () => go(v) })),
     { n: "Yeni plan", q: "yeni plan", k: "Əməliyyat", el: () => ico("plus"), run: () => askPlan((id) => go("plans", id)) }, { n: "Gələnləri ayır", q: "gələnləri ayır", k: "Əməliyyat", el: () => ico("layers"), run: sortInbox }, { n: "Ayarlar", q: "ayarlar tema", k: "Əməliyyat", el: () => ico("settings"), run: settings },
+    ...shownTools().map((t) => ({ n: t.name, q: `${t.name} ${t.hint} alət`, k: "Alət", el: () => ico(t.icon), run: () => openTool(t.id) })),
+    ...METHODS.map((m) => ({ n: `Yeni not: ${m.name}`, q: `yeni not ${m.name} ${m.tag}`, k: "Metod", el: () => ico(m.icon), run: () => newNote(m.id) })),
     ...state.plans.map((p) => ({ n: p.name, q: [p.name, p.goal, ...p.steps.map((s) => s.text)].join(" "), k: p.done ? "Bitmiş plan" : "Plan", el: () => ico("package"), run: () => go("plans", p.id) })),
-    ...state.items.map((i) => ({ n: label(i), q: [i.title, i.note, ...allLinks(i).flatMap((l) => [l.url, l.title])].join(" "), k: i.done ? "Bitmiş" : NAMES[i.type], el: () => fav(i), run: () => openItem(i.id) })),
+    ...state.items.map((i) => ({ n: label(i), q: [i.title, i.note, i.type === "note" ? plain(i.method, fix(i.method, i.body)) : "", ...allLinks(i).flatMap((l) => [l.url, l.title])].join(" "), k: i.done ? "Bitmiş" : NAMES[i.type], el: () => mark(i), run: () => openItem(i.id) })),
     ...(state.settings.github && gh?.repos || []).map((r) => ({ n: r.name, q: `${r.name} ${r.about} github repo`, k: "Repo", el: () => ico("github"), run: () => native.open([r.url]) })),
   ];
   const low = (s) => s.toLocaleLowerCase("az");
   const draw = () => {
     const words = low(input.value).split(/\s+/).filter(Boolean);
     hits = all.filter((x) => { const q = low(x.q); return words.every((w) => q.includes(w)); }).slice(0, 40);
+    const sum = solve(input.value, money?.rates);
+    if (sum) hits.unshift({ n: `= ${sum.text}`, k: "Enter ilə kopyala", el: () => ico("calculator"), run: () => copy(sum.text) });
     at = Math.min(at, Math.max(0, hits.length - 1));
     ul.replaceChildren(...hits.map((x, n) => h("li", { role: "option", "aria-selected": String(n === at), onclick: () => run(n) }, x.el(), h("span.cut", {}, x.n), h("small", {}, x.k))));
     if (!hits.length) ul.append(h("li", { onclick: () => { close(); capture(input.value); } }, ico("plus"), "Tapılmadı. Yeni fikir kimi saxla"));
@@ -130,8 +138,11 @@ function palette() {
   draw(); input.focus();
 }
 
-function saveBackup() {
-  const url = URL.createObjectURL(new Blob([JSON.stringify({ items: state.items, plans: state.plans }, null, 2)], { type: "application/json" }));
+// Notlardakı şəkil və səslər də nüsxənin içinə yazılır.
+async function saveBackup() {
+  flush();
+  const files = await native.packFiles([...filesIn(state.items)]);
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ items: state.items, plans: state.plans, files })], { type: "application/json" }));
   h("a", { href: url, download: "miyo-ehtiyat.json" }).click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
@@ -143,6 +154,7 @@ function readBackup() {
       const from = Array.isArray(d) ? migrate(d) : { items: d.items.map(cleanItem), plans: d.plans.map(cleanPlan) };
       const fresh = (list, have) => list.filter((x) => !have.some((y) => y.id === x.id));
       const items = fresh(from.items, state.items);
+      await native.unpackFiles(d.files);
       $("modal").close();
       change(`${items.length} qeyd bərpa olundu`, () => { state.items.push(...items); state.plans.push(...fresh(from.plans, state.plans)); });
     } catch { toast("Bu fayl Miyo-nun ehtiyat nüsxəsi deyil."); }

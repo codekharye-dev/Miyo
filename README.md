@@ -8,13 +8,21 @@
 
 ## Nə edir
 
-- **Tabları qrup-qrup ayırır.** Brauzerdə `Alt+Shift+S` bas: ikisini bir plana, ikisini bir ideyaya, birini daimi yerə göndər. Saxlanılan tablar bağlanır.
+- **Tabları qrup-qrup ayırır.** Brauzerdə `Alt+Shift+S` bas: ikisini bir plana, ikisini bir ideyaya, birini daimi yerə göndər. Saxlanılan tablar bağlanır. Səhifədə mətn seçib sağ klik etsən, mənbəsi ilə birlikdə nota düşür.
 - **Planlar.** Hər plan bir qutudur: linklər, videolar, məqsəd və addımlar. Bütün linklərini bir kliklə açırsan.
 - **İdeyalar.** Bir fikrə bir neçə link bağlanır. Köhnə ideyaları Miyo özü yada salır.
 - **Videolar.** YouTube linkləri özü növbəyə düşür.
 - **Tab tarixçəsi.** Brauzer bağlansa və ya çöksə, açıq tabların siyahısı qalır və bərpa olunur.
 - **Xatırlatmalar**, `Ctrl+K` axtarışı, hər yerdən `Ctrl+Alt+S` ilə tez saxlama, geri alma, açıq və tünd görünüş, gündəlik ehtiyat nüsxə.
+- **Notlar.** 12 metod: sərbəst, şəkilli izah, Cornell, fikir xəritəsi, video notu, eskiz, siyahı, səsli not, Feynman, 6 sual, vacib və təcili, müqayisə. Hər birinin üç addımlıq şəkilli izahı var.
+- **Alətlər.** Fokus taymeri, hesablama və vahid çevirmə, valyuta, QR kod, şəkil kiçiltmə, PDF yığma, mətn təmizləmə, rəng götürmə, parol, kopyalama tarixçəsi, təsadüfi seçim. Fayllar kompüterdən çıxmır.
 - **GitHub (istəyə görə).** Developersənsə, profilin, repoların və son hərəkətlərin ayrıca bölmə olur. Deyilsənsə, heç görünmür.
+
+![Not alma metodları](docs/notlar.png)
+
+| Şəkilli izah | Alətlər |
+|---|---|
+| ![Şəkilli izah](docs/sekilli-izah.png) | ![Alətlər](docs/aletler.png) |
 
 | Plan | Brauzer köməkçisi |
 |---|---|
@@ -27,7 +35,7 @@
 
 ## Məxfilik
 
-Qeydlər və tab tarixçəsi yalnız sənin kompüterində saxlanılır, hesab lazım deyil. Miyo internetə yalnız saxladığın linkin başlığını və ikonasını, video şəkillərini və qoşmusansa GitHub məlumatını almaq üçün çıxır. Gizli pəncərələr tarixçəyə yazılmır, tarixçəni ayarlardan söndürmək olar.
+Qeydlər və tab tarixçəsi yalnız sənin kompüterində saxlanılır, hesab lazım deyil. Miyo internetə yalnız saxladığın linkin başlığını və ikonasını, video şəkillərini, Mərkəzi Bankın məzənnəsini (valyuta və ya axtarış açılanda) və qoşmusansa GitHub məlumatını almaq üçün çıxır. Kopyalama tarixçəsi əvvəlcədən söndürülüb, yandırsan, yalnız app açıq olduğu müddətdə yaddaşda qalır. Gizli pəncərələr tarixçəyə yazılmır, tarixçəni ayarlardan söndürmək olar.
 
 ## Mənbə koddan
 
@@ -45,4 +53,4 @@ npm run build:win
 - [ ] macOS
 - [ ] iPhone və cihazlar arası sinxronizasiya
 
-İkonlar: [Lucide](https://lucide.dev) (ISC). Şriftlər: Onest və Unbounded (OFL).
+İkonlar: [Lucide](https://lucide.dev) (ISC). Şriftlər: Onest və Unbounded (OFL). Kitabxanalar: pdf-lib və qrcode-generator (MIT).

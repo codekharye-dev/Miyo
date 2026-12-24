@@ -81,4 +81,30 @@ async function github(user, force) {
   }
 }
 
-module.exports = { pageTitle, github, setToken, hasToken };
+// Mərkəzi Bankın rəsmi məzənnəsi: 1 vahid xarici valyuta neçə manatdır.
+const parseRates = (xml) => {
+  const rates = { AZN: 1 }, names = { AZN: "Azərbaycan manatı" };
+  for (const [, code, inner] of xml.matchAll(/<Valute Code="([A-Z]{3})">([\s\S]*?)<\/Valute>/g)) {
+    const pick = (tag) => inner.match(new RegExp(`<${tag}>([^<]*)`))?.[1].trim() || "";
+    const value = parseFloat(pick("Value").replace(",", ".")), nominal = parseFloat(pick("Nominal")) || 1;
+    if (value > 0) { rates[code] = value / nominal; names[code] = decode(pick("Name")).replace(/^\d+\s*/, ""); }
+  }
+  return Object.keys(rates).length > 5 ? { rates, names } : null;
+};
+async function rates() {
+  const file = path.join(dir(), "rates.json"), two = (n) => String(n).padStart(2, "0"), d = new Date();
+  const today = `${two(d.getDate())}.${two(d.getMonth() + 1)}.${d.getFullYear()}`;
+  let cache = null;
+  try { cache = JSON.parse(fs.readFileSync(file, "utf8")); } catch {}
+  if (cache?.asked === today && Date.now() - cache.at < 6 * 36e5) return cache;
+  try {
+    const r = await get(`https://www.cbar.az/currencies/${today}.xml`);
+    const xml = r.ok ? await r.text() : "", found = parseRates(xml);
+    if (!found) throw new Error("boş");
+    const data = { asked: today, at: Date.now(), date: xml.match(/Date="([\d.]+)"/)?.[1] || today, ...found };
+    fs.writeFileSync(file, JSON.stringify(data));
+    return data;
+  } catch { return cache ? { ...cache, stale: true } : { error: "Məzənnə yüklənmədi. İnterneti yoxla və yenidən cəhd et." }; }
+}
+
+module.exports = { rates, parseRates, pageTitle, github, setToken, hasToken };

@@ -1,10 +1,17 @@
 native.onState((next, added) => {
+  // Hazırda yazılan not və plan pəncərədəki nüsxəsi ilə qalır ki, yazı itməsin.
+  const note = byId(noteOpen), plan = planOf(planOpen);
   state = next;
-  if (typing()) return drawBulk();
-  render();
-  if (added) { hop(); toast(`${added} tab qutuya düşdü`); }
+  if (note) state.items = state.items.map((i) => { if (i.id !== note.id) return i; note.remindAt = i.remindAt; return note; });
+  if (plan) state.plans = state.plans.map((p) => (p.id === plan.id ? plan : p));
+  if (note || plan) later();
+  if (typing() || noteOpen || toolOpen) { drawSide(); drawBulk(); } else render();
+  if (added) { hop(); toast(`Brauzerdən ${added} şey gəldi`); }
 });
-native.onQuickAdd((url) => { if ($("modal").open) $("modal").close(); go("home"); $("capture").value = url; $("capture").focus(); });
+native.onQuickAdd((url) => {
+  if (miniOn) setMini(false);
+  if ($("modal").open) $("modal").close(); go("home"); $("capture").value = url; $("capture").focus(); });
+native.onClip((list) => clipDraw(list));
 native.onShowItem((id) => { if (byId(id)) openItem(id); });
 
 addEventListener("keydown", (e) => {
@@ -15,9 +22,18 @@ addEventListener("keydown", (e) => {
 // Brauzerdən sürüşdürülən link və ya mətn qutuya düşür.
 addEventListener("dragover", (e) => { e.preventDefault(); document.querySelector(".catch")?.classList.add("over"); });
 addEventListener("dragleave", () => document.querySelector(".catch")?.classList.remove("over"));
+const accept = (files) => { const tool = view === "tools" && TOOLS.find((t) => t.id === toolOpen)?.accept; return tool ? tool(files) : paste(files); };
+addEventListener("paste", (e) => { const files = [...e.clipboardData.files]; if (!files.some((f) => f.type.startsWith("image/")) || $("modal").open) return; e.preventDefault(); accept(files); });
+addEventListener("blur", flush);
+document.addEventListener("visibilitychange", flush);
 addEventListener("drop", (e) => {
+  // Mətn sahəsinə sürüşdürülən mətn öz yerinə düşsün.
+  if (!e.dataTransfer.files.length && e.target.closest?.("textarea,input")) return;
   e.preventDefault();
   document.querySelector(".catch")?.classList.remove("over");
+  const files = [...e.dataTransfer.files];
+  if (files.length) { if (!files.some((f) => f.type.startsWith("image/")) && !(view === "tools" && toolOpen === "pdf")) return toast("PDF üçün Alətlər > PDF yığ səhifəsini aç."); return accept(files); }
+  if (noteOpen) return;
   capture(e.dataTransfer.getData("text/uri-list").split("\n").find(isWeb) || e.dataTransfer.getData("text/plain"), planOpen ? { planId: planOpen, type: "link" } : {});
 });
 

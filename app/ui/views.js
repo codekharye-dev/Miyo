@@ -6,23 +6,24 @@ const part = (title, action, ...kids) => h("section.part", {}, h("div.row", {}, 
 const empty = (title, body, action) => h("div.empty", {}, h("strong", {}, title), body, action && h("div", {}, action));
 
 function itemRow(i, select) {
-  const meta = [i.url && hostOf(i.url), i.links.length && `+${i.links.length} link`, i.planId && view !== "plans" && planOf(i.planId)?.name].filter(Boolean).join(", ");
+  const meta = [i.type === "note" && methodOf(i.method).name, i.url && hostOf(i.url), i.links.length && `+${i.links.length} link`, i.planId && view !== "plans" && planOf(i.planId)?.name].filter(Boolean).join(", ");
   return h("div.item", { class: i.done ? "done" : "" },
     select && h("input", { type: "checkbox", checked: picked.has(i.id), "aria-label": `Seç: ${label(i)}`, onchange: (e) => { e.target.checked ? picked.add(i.id) : picked.delete(i.id); drawBulk(); } }),
-    fav(i),
+    mark(i),
     h("button.open", { onclick: () => openItem(i.id) }, h("strong.cut", {}, label(i)), h("span.soft.small.cut", { style: "display:block" }, i.note.split("\n")[0] || meta || ago(i.created))),
     i.remindAt && h("span.tag", {}, ico("bell"), stamp(i.remindAt)),
     h("div.acts", {}, i.url && iconBtn("Brauzerdə aç", "external-link", () => openLinks(allLinks(i))), iconBtn(i.done ? "Qaytar" : "Bitdi", i.done ? "undo-2" : "check", () => toggleDone(i))));
 }
+const mark = (i) => (i.type === "note" ? h("span.fav.mi", {}, ico(methodOf(i.method).icon)) : fav(i));
 const list = (items, select) => h("div.list", {}, items.map((i) => itemRow(i, select)));
 
 function planBox(p) {
-  const links = inPlan(p).flatMap(allLinks);
+  const inside = inPlan(p), notes = inside.filter((i) => i.type === "note"), links = inside.filter((i) => i.type !== "note").flatMap(allLinks);
   const done = p.steps.filter((s) => s.done).length;
   return h("button.box", { class: p.done ? "done" : "", onclick: () => go("plans", p.id) },
-    h("div.peek", {}, links.slice(0, 5).map(fav)), h("div.lip"),
+    h("div.peek", {}, [...notes.slice(0, 2).map(mark), ...links.map(fav)].slice(0, 5)), h("div.lip"),
     h("div.front", {}, h("strong", {}, p.name),
-      h("small", {}, p.steps.length ? `${done}/${p.steps.length} addım, ${links.length} link` : `${links.length} link`),
+      h("small", {}, [p.steps.length && `${done}/${p.steps.length} addım`, `${links.length} link`, notes.length && `${notes.length} not`].filter(Boolean).join(", ")),
       p.steps.length > 0 && h("div.bar", {}, h("i", { style: `width:${(done / p.steps.length) * 100}%` }))));
 }
 const newBox = () => h("button.box.new", { onclick: () => askPlan((id) => go("plans", id)) }, h("div.lip"), h("div.front", {}, ico("plus"), "Yeni plan"));
@@ -58,10 +59,12 @@ function home() {
       state.settings.github && gh?.user && h("button.tile", { onclick: () => go("github") }, fav({ url: gh.user.url, icon: gh.user.avatar, title: gh.user.login }), h("span.cut", {}, "GitHub")),
       pins.map((i) => h("button.tile", { title: i.url || i.title, onclick: () => i.url ? openLinks([i]) : openItem(i.id), oncontextmenu: (e) => { e.preventDefault(); openItem(i.id); } }, fav(i), h("span.cut", {}, label(i)))),
       h("button.tile", { onclick: () => askText("Daimi sayt əlavə et", "Linki yapışdır", (v) => capture(v, { type: "pin" })) }, h("span.fav", { style: "--fc:transparent;color:var(--soft);border:1.5px dashed var(--soft)" }, ico("plus")), "Əlavə et"))),
+    part("İki dəqiqəyə", btn("Bütün alətlər", null, () => go("tools")), h("div.quick", {}, [["Sərbəst not", "file-text", () => newNote("free")], ["Səs yaz", "mic", () => newNote("voice")], ["Eskiz çək", "pen-line", () => newNote("sketch")], ["Fokus", "timer", () => openTool("focus")], ["Hesabla", "calculator", () => openTool("calc")], ["Şəkil kiçilt", "image", () => openTool("img")], ["PDF yığ", "file-stack", () => openTool("pdf")], ["QR kod", "qr-code", () => openTool("qr")]].map(([n, ic, fn]) => h("button", { type: "button", onclick: fn }, ico(ic), n)))),
     waiting.length > 0 && part("Ayrılmağı gözləyir", btn(`${waiting.length} şeyi ayır`, "layers", sortInbox, "go"), list(waiting.slice(0, 3))),
     part("Açıq planlar", state.plans.length > 4 && btn("Hamısı", null, () => go("plans")), h("div.boxes", {}, plans.map(planBox), plans.length < 4 && newBox())),
     video && part("Növbədəki video", null, h("div.next", {}, h("button.thumb", { "aria-label": "Videonu aç", onclick: () => openLinks([video]) }, thumb(video), h("span.playb", {}, ico("play"))),
-      h("div", {}, h("strong", { style: "font-size:16px" }, label(video)), h("p.soft", { style: "margin:4px 0 14px" }, video.note || `${ago(video.created)} saxlanılıb`), h("div.row.wrap", {}, btn("Aç", "play", () => openLinks([video])), btn("Baxdım", "check", () => toggleDone(video)))))),
+      h("div", {}, h("strong", { style: "font-size:16px" }, label(video)), h("p.soft", { style: "margin:4px 0 14px" }, video.note || `${ago(video.created)} saxlanılıb`), h("div.row.wrap", {}, btn("Aç", "play", () => openLinks([video])), btn("Not ala-ala bax", "notebook-pen", () => videoNote(video)), btn("Baxdım", "check", () => toggleDone(video)))))),
+    ofType("note").some((i) => !i.done) && part("Son notlar", btn("Hamısı", null, () => go("notes")), h("div.notes", {}, notesSorted().filter((i) => !i.done).slice(0, 3).map(noteCard))),
     soon.length > 0 && part("Xatırlatmalar", null, list(soon)),
     old.length > 0 && part("Yadından çıxmasın", null, list(old.slice(-3).reverse())),
   ];
@@ -98,7 +101,7 @@ const pages = {
       items.length ? h("div.videos", {}, items.map((i) => h("article.video", { class: i.done ? "done" : "" },
         h("button.thumb", { "aria-label": `Aç: ${label(i)}`, onclick: () => openLinks([i]) }, thumb(i), h("span.playb", {}, ico("play"))),
         h("button.open", { onclick: () => openItem(i.id) }, label(i)),
-        h("div.row", {}, h("span.soft.small.cut.grow", {}, i.note.split("\n")[0] || planOf(i.planId)?.name || ago(i.created)), btn(i.done ? "Qaytar" : "Baxdım", i.done ? "undo-2" : "check", () => toggleDone(i))))))
+        h("div.row", {}, h("span.soft.small.cut.grow", {}, i.note.split("\n")[0] || planOf(i.planId)?.name || ago(i.created)), iconBtn("Video notu aç", "notebook-pen", () => videoNote(i)), btn(i.done ? "Qaytar" : "Baxdım", i.done ? "undo-2" : "check", () => toggleDone(i))))))
         : empty("Növbə boşdur", "YouTube linkini hara atsan da, Miyo onu özü bura qoyur.")];
   },
   tabs() {
@@ -157,19 +160,27 @@ const helperCard = () => h("div.empty", {}, h("strong", {}, "Brauzer köməkçis
   h("p", { style: "max-width:520px;margin:auto" }, "Köməkçi tabları bir kliklə qutuya qoyub bağlayır və itən tabları yadda saxlayır. Brauzerdə genişlənmələr səhifəsini aç (Brave: brave://extensions, Chrome: chrome://extensions), Developer mode-u yandır, Load unpacked bas və köməkçi qovluğunu seç."),
   btn("Köməkçi qovluğunu aç", "folder-open", native.helperFolder));
 
+// Videonun notu varsa, onu açır; yoxdursa, vaxtlı not yaradır.
+function videoNote(v) {
+  const had = state.items.find((i) => i.type === "note" && i.method === "video" && i.url === v.url);
+  if (had) return openNote(had.id);
+  newNote("video", { url: v.url, icon: v.icon, linkTitle: v.linkTitle || v.title, title: v.title, planId: v.planId });
+}
+
 function planPage(p) {
-  const items = inPlan(p), links = items.filter((i) => !i.done).flatMap(allLinks), done = p.steps.filter((s) => s.done).length;
+  const items = inPlan(p), links = items.filter((i) => !i.done && i.type !== "note").flatMap(allLinks), done = p.steps.filter((s) => s.done).length;
   const stepIn = h("input", { placeholder: "Növbəti addım", id: "step-in" }), linkIn = h("input", { placeholder: "Link və ya qeyd əlavə et", id: "link-in" });
   const submit = (input, fn) => (e) => { e.preventDefault(); const v = input.value.trim(); if (!v) return; input.value = ""; fn(v); $(input.id)?.focus(); };
   return [
     h("div.row", { style: "margin-bottom:12px" }, btn("Planlar", "chevron-left", () => go("plans")), h("span.grow"),
       links.length > 0 && btn(`${links.length} linki aç`, "external-link", () => openMany(links), "go"),
+      !p.done && btn("Fokuslan", "timer", () => { focus.planId = p.id; openTool("focus"); }), btn("Not aç", "notebook-pen", () => pickMethod((m) => newNote(m, { planId: p.id }))),
       btn(p.done ? "Yenidən aç" : "Plan bitdi", p.done ? "undo-2" : "circle-check", () => change(p.done ? "Plan yenidən açıldı" : "Plan bitdi", () => { p.done = !p.done; })),
       iconBtn("Planı sil", "trash-2", () => { change("Plan silindi, içindəkilər Gələnlərə qayıtdı", () => { for (const i of items) { i.planId = null; if (i.type === "link") i.type = "inbox"; } state.plans = state.plans.filter((x) => x !== p); planOpen = null; }); })),
     h("input.title", { value: p.name, "aria-label": "Planın adı", onchange: (e) => { p.name = e.target.value.trim() || p.name; commit(); } }),
     h("textarea", { placeholder: "Məqsəd: bu plan bitəndə nə hazır olacaq?", style: "min-height:62px;margin:10px 0 24px", "aria-label": "Məqsəd", onchange: (e) => { p.goal = e.target.value; persist(); } }, p.goal),
     h("div.plan", {},
-      h("section", {}, h("div.row", { style: "margin-bottom:10px" }, h("h2", {}, "Addımlar"), h("span.soft", {}, p.steps.length ? `${done}/${p.steps.length}` : "")),
+      h("section", {}, h("div.row", { style: "margin-bottom:10px" }, h("h2", {}, "Addımlar"), h("span.soft", {}, [p.steps.length && `${done}/${p.steps.length}`, p.focus && `${spent(p.focus)} fokus`].filter(Boolean).join(", "))),
         p.steps.length > 0 && h("div.list", {}, p.steps.map((s) => h("div.step", { class: s.done ? "done" : "" },
           h("input", { type: "checkbox", checked: s.done, "aria-label": s.text, onchange: () => { s.done = !s.done; if (s.done && p.steps.every((x) => x.done)) toast("Bütün addımlar bitdi. Miyo fəxr edir!"); commit(); } }),
           h("input", { type: "text", value: s.text, "aria-label": "Addım", onchange: (e) => { s.text = e.target.value.trim() || s.text; persist(); } }),
@@ -181,17 +192,16 @@ function planPage(p) {
   ];
 }
 
-function render() {
+function render() { drawSide(); $("main").replaceChildren(...[pages[view]()].flat(9).filter(Boolean)); drawBulk(); }
+function drawSide() {
   if (view === "github" && !state.settings.github) view = "home";
   const nav = (id, text, icon, n, hot) => h("button.nav", { "aria-current": view === id ? "page" : null, onclick: () => go(id) }, ico(icon), text, n > 0 && h("b", { class: hot ? "hot" : "" }, n));
   const open = (t) => ofType(t).filter((i) => !i.done).length;
-  $("side").replaceChildren(
+  $("side").replaceChildren(...[
     h("div.brand", {}, h("img", { src: "miyo.svg", alt: "" }), "Miyo"),
     nav("home", "Ev", "house"), nav("inbox", "Gələnlər", "inbox", inbox().length, true), nav("ideas", "İdeyalar", "lightbulb", open("idea")),
-    nav("plans", "Planlar", "package", state.plans.filter((p) => !p.done).length), nav("videos", "Videolar", "play", open("video")), nav("tabs", "Tab tarixçəsi", "history"),
+    nav("plans", "Planlar", "package", state.plans.filter((p) => !p.done).length), nav("notes", "Notlar", "notebook-pen", open("note")), nav("videos", "Videolar", "play", open("video")), nav("tools", "Alətlər", "wrench"), nav("tabs", "Tab tarixçəsi", "history"),
     ...(state.settings.github ? [nav("github", "GitHub", "github")] : []),
-    h("div.gap"),
-    h("button.nav", { onclick: palette }, ico("search"), "Axtar", h("kbd", {}, "Ctrl K")), h("button.nav", { onclick: settings }, ico("settings"), "Ayarlar"));
-  $("main").replaceChildren(...pages[view]().flat(9).filter(Boolean));
-  drawBulk();
+    h("div.gap"), focus.total > 0 && h("button.nav.run", { onclick: () => openTool("focus") }, ico("timer"), focus.rest ? "Fasilə" : "Fokus", h("b", { "data-focus": "1" }, clock(Math.ceil(focusLeft() / 1000)))),
+    h("button.nav", { onclick: palette }, ico("search"), "Axtar", h("kbd", {}, "Ctrl K")), h("button.nav", { onclick: settings }, ico("settings"), "Ayarlar")].filter(Boolean));
 }

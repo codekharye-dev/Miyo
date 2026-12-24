@@ -6,5 +6,8 @@ contextBridge.exposeInMainWorld("native", {
   github: call("github"), setToken: call("set-token"), info: call("info"),
   helperFolder: call("helper-folder"), backupFolder: call("backup-folder"), shortcut: call("shortcut"),
   startup: call("startup"), clearHistory: call("clear-history"), dropSession: call("drop-session"), theme: call("theme"),
-  onState: on("state"), onQuickAdd: on("quick-add"), onShowItem: on("show-item"),
+  saveFile: call("save-file"), saveAs: call("save-as"), saveMany: call("save-many"), packFiles: call("pack-files"), unpackFiles: call("unpack-files"),
+  mini: call("mini"), printNote: call("print-note"), notify: call("notify"), rates: call("rates"), mic: call("mic"),
+  clip: call("clip"), clipCopy: call("clip-copy"), clipClear: call("clip-clear"), copySecret: call("copy-secret"),
+  onClip: on("clip"), onState: on("state"), onQuickAdd: on("quick-add"), onShowItem: on("show-item"),
 });

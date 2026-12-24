@@ -14,13 +14,29 @@ function videoId(url) {
 }
 const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
 
-// type: inbox | idea | video | pin | link. planId varsa, qeyd həmin planın qutusundadır.
-const TYPES = ["inbox", "idea", "video", "pin", "link"];
+// type: inbox | idea | video | pin | link | note. planId varsa, qeyd həmin planın qutusundadır.
+const TYPES = ["inbox", "idea", "video", "pin", "link", "note"];
+const isFile = (name) => /^[\w-]{1,80}\.(png|jpg|webp|webm)$/.test(name || "");
+
+// Notun məzmunu metoddan asılıdır, ona görə burada yalnız forması və ölçüsü məhdudlaşdırılır.
+function cleanBody(v, depth = 0) {
+  if (typeof v === "string") return v.slice(0, 50000);
+  if (typeof v === "number") return Number.isFinite(v) ? v : 0;
+  if (typeof v === "boolean") return v;
+  if (!v || typeof v !== "object" || depth > 40) return null;
+  if (Array.isArray(v)) return v.slice(0, 20000).map((x) => cleanBody(x, depth + 1));
+  return Object.fromEntries(Object.entries(v).filter(([k]) => k !== "__proto__" && k.length < 40).map(([k, x]) => [k, k === "file" ? (isFile(x) ? x : "") : cleanBody(x, depth + 1)]));
+}
+// Notun içində istifadə olunan şəkil və səs faylları.
+function filesIn(v, out = new Set()) {
+  if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) { if (k === "file" && isFile(x)) out.add(x); else filesIn(x, out); }
+  return out;
+}
 const newItem = (d) => ({
   id: uid(), url: "", title: "", linkTitle: "", note: "", icon: "", type: "inbox", planId: null, links: [],
   done: false, remindAt: null, created: Date.now(), ...d,
 });
-const newPlan = (name) => ({ id: uid(), name, goal: "", steps: [], done: false, created: Date.now() });
+const newPlan = (name) => ({ id: uid(), name, goal: "", steps: [], focus: 0, done: false, created: Date.now() });
 
 const cleanLink = (l) => ({ url: isWeb(l?.url) ? l.url : "", title: text(l?.title, 500), icon: /^https:\/\//.test(l?.icon || "") ? text(l.icon, 1000) : "" });
 
@@ -33,12 +49,14 @@ function cleanItem(d) {
     done: d.done === true,
     remindAt: Number.isFinite(d.remindAt) ? d.remindAt : null,
     created: Number.isFinite(d.created) ? d.created : Date.now(),
+    ...(d.type === "note" && { method: text(d.method, 20) || "free", body: cleanBody(d.body) || {}, edited: Number.isFinite(d.edited) ? d.edited : Date.now() }),
   });
 }
 function cleanPlan(p) {
   return {
     ...newPlan(text(p.name, 200) || "Adsız plan"), id: text(p.id, 60) || uid(), goal: text(p.goal), done: p.done === true,
     steps: Array.isArray(p.steps) ? p.steps.map((s) => ({ id: text(s.id, 60) || uid(), text: text(s.text, 500), done: s.done === true })) : [],
+    focus: Number.isFinite(p.focus) ? p.focus : 0,
     created: Number.isFinite(p.created) ? p.created : Date.now(),
   };
 }
@@ -56,7 +74,7 @@ function migrate(list) {
 
 // Eyni link təkrar saxlanılanda ikinci nüsxə yaranmır, köhnəsi yenilənir.
 function addItem(state, data) {
-  const old = data.url && state.items.find((i) => i.url === data.url);
+  const old = data.url && data.type !== "note" && state.items.find((i) => i.url === data.url && i.type !== "note");
   if (!old) { const item = newItem(data); state.items.unshift(item); return item; }
   if (data.type === "inbox" && !data.planId) delete data.type;
   const { note, links, ...rest } = data;
@@ -65,6 +83,14 @@ function addItem(state, data) {
   for (const l of links || []) if (!old.links.some((x) => x.url === l.url)) old.links.push(l);
   old.done = false;
   return old;
+}
+
+// Səhifədə seçilmiş mətn mənbə linki ilə birlikdə sərbəst nota çevrilir.
+function addQuote(state, d) {
+  const { url, title, icon } = cleanLink(d), quote = text(d.quote, 20000).trim();
+  if (!quote) return 0;
+  addItem(state, { type: "note", method: "free", url, icon, linkTitle: title, title: title || quote.slice(0, 80), edited: Date.now(), body: { blocks: [{ k: "text", v: quote }] } });
+  return 1;
 }
 
 // Brauzerdən gələn tabları seçilmiş yerə qoyur. Bir ideyaya bir neçə tab bağlana bilər.
@@ -90,4 +116,4 @@ function addTabs(state, { items, dest, note }) {
   return tabs.length;
 }
 
-if (typeof module !== "undefined") module.exports = { isWeb, videoId, text, cleanLink, cleanItem, cleanPlan, migrate, addItem, addTabs, uid };
+if (typeof module !== "undefined") module.exports = { isWeb, videoId, text, cleanLink, cleanItem, cleanPlan, migrate, addItem, addTabs, addQuote, cleanBody, filesIn, isFile, uid };

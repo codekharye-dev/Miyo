@@ -1,6 +1,6 @@
 // Brauzer köməkçisi üçün qapı: yalnız bu kompüterdən və yalnız genişlənmələrdən qəbul edir.
 const http = require("http");
-const { cleanLink, addTabs, uid } = require("./model.js");
+const { cleanLink, addTabs, addQuote, uid } = require("./model.js");
 const PORT = 47615;
 
 // Tabların son vəziyyəti saxlanılır. Brauzer yenidən açılanda və ya 3+ tab birdən itəndə köhnəsi tarixçəyə düşür.
@@ -33,6 +33,7 @@ function serve(getState, changed, onError) {
           return reply(200, { plans: state.plans.filter((p) => !p.done).map(({ id, name }) => ({ id, name })) });
         }
         if (req.url === "/items") { const added = addTabs(state, data); changed(added); return reply(200, { added }); }
+        if (req.url === "/quote") { const added = addQuote(state, data); changed(added); return reply(200, { added }); }
         if (req.url === "/tabs") { if (state.settings.history && Array.isArray(data.tabs)) snapshot(state, data); changed(); return reply(200, {}); }
         reply(404, {});
       } catch { reply(400, {}); }

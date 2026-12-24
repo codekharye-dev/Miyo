@@ -2,7 +2,7 @@
 <html lang="az">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data: miyo:; media-src miyo:; connect-src 'self' miyo:; object-src 'none'; base-uri 'none'; style-src 'self' 'unsafe-inline'">
 <title>Miyo</title>
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -13,11 +13,18 @@
 <section id="drawer" aria-label="Qeydin təfərrüatı" hidden></section>
 <div id="bulk" hidden></div>
 <dialog id="modal" tabindex="-1"></dialog>
-<div id="toast" role="status"></div>
+<div id="toast" role="status" popover="manual"></div>
 <script src="../lib/model.js"></script>
+<script src="../lib/calc.js"></script>
+<script src="../lib/notes.js"></script>
+<script src="vendor/qrcode.js"></script>
 <script src="icons.js"></script>
 <script src="core.js"></script>
 <script src="views.js"></script>
+<script src="scenes.js"></script>
+<script src="draw.js"></script>
+<script src="notes.js"></script>
+<script src="tools.js"></script>
 <script src="panels.js"></script>
 <script src="start.js"></script>
 </body>

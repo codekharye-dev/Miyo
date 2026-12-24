@@ -67,16 +67,20 @@ const inbox = () => state.items.filter((i) => i.type === "inbox" && !i.planId &&
 const ofType = (t) => state.items.filter((i) => i.type === t);
 const inPlan = (p) => state.items.filter((i) => i.planId === p.id);
 const allLinks = (i) => [{ url: i.url, title: i.linkTitle || i.title, icon: i.icon, main: true }, ...i.links].filter((l) => l.url);
-const label = (i) => i.title || hostOf(i.url) || "Adsız";
+const label = (i) => i.title || (i.type === "note" && nameFrom(i.method, fix(i.method, i.body))) || hostOf(i.url) || "Adsız";
 
-const persist = () => native.save({ items: state.items, plans: state.plans, settings: state.settings });
+const persist = () => { clearTimeout(saveTimer); saveTimer = null; return native.save({ items: state.items, plans: state.plans, settings: state.settings }); };
 function commit() { persist(); render(); }
 
 let toastTimer;
 function toast(message, undo) {
   clearTimeout(toastTimer);
   $("toast").replaceChildren(h("span", {}, message), undo ? h("button", { onclick: () => { undo(); $("toast").classList.remove("on"); } }, "Geri al") : "");
-  $("toast").classList.add("on");
+  const box = $("toast");
+  // Dialoqun üstündə də görünsün.
+  if (box.matches(":popover-open")) box.hidePopover();
+  box.showPopover();
+  box.classList.add("on");
   toastTimer = setTimeout(() => $("toast").classList.remove("on"), undo ? 7000 : 3500);
 }
 // Hər dəyişiklik geri alına bilir.
@@ -87,7 +91,7 @@ function change(message, fn) {
   if (message) toast(message, () => { Object.assign(state, before); commit(); });
 }
 
-const NAMES = { inbox: "Gələnlər", idea: "İdeyalar", video: "Videolar", pin: "Daimi", link: "Linklər" };
+const NAMES = { inbox: "Gələnlər", idea: "İdeyalar", video: "Videolar", pin: "Daimi", link: "Linklər", note: "Notlar" };
 function moveTo(ids, type, planId = null) {
   const n = ids.length;
   change(planId ? `${n} şey "${planOf(planId).name}" qutusuna qoyuldu` : `${n} şey ${NAMES[type]} bölməsinə keçdi`, () => {
@@ -105,7 +109,7 @@ function removeItems(ids) {
 const toggleDone = (i) => change(i.done ? "Geri qaytarıldı" : "Bitdi", () => { i.done = !i.done; if (i.done) i.remindAt = null; });
 const openLinks = (links) => native.open(links.map((l) => l.url));
 
-function go(name, plan = null) { view = name; planOpen = plan; picked.clear(); closeDrawer(); render(); $("main").scrollTop = 0; }
+function go(name, plan = null) { if (noteOpen) leaveNote(); flush(); toolOpen = null; view = name; planOpen = plan; picked.clear(); closeDrawer(); render(); $("main").scrollTop = 0; }
 
 // Yazılan mətn: link varsa link, yoxdursa ideya.
 async function capture(raw, extra = {}) {

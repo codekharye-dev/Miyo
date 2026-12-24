@@ -1,19 +1,23 @@
-const { app, BrowserWindow, ipcMain, Tray, Menu, Notification, globalShortcut, clipboard, shell, dialog, nativeTheme } = require("electron");
+const { app, BrowserWindow, ipcMain, Tray, Menu, Notification, globalShortcut, clipboard, shell, dialog, nativeTheme, protocol, net, session } = require("electron");
 const fs = require("fs");
 const path = require("path");
-const { isWeb } = require("./lib/model.js");
+const { pathToFileURL } = require("url");
+const { isWeb, isFile } = require("./lib/model.js");
 const data = require("./lib/data.js");
 const web = require("./lib/web.js");
 const { serve } = require("./lib/server.js");
 
 const WIN = process.platform === "win32";
 const icon = path.join(__dirname, "icons", WIN ? "icon.ico" : "128.png");
-let win, tray, state, quitting = false, balloonItem = null;
+let win, tray, state, quitting = false, balloonItem = null, fullBounds = null, clips = [], clipTimer = null, clipTurn = 0, lastClip = "", secret = "";
+
+// Notlardakı şəkil və səslər miyo://files/<ad> ünvanı ilə oxunur.
+protocol.registerSchemesAsPrivileged([{ scheme: "miyo", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }]);
 
 const show = () => { if (win.isMinimized()) win.restore(); win.show(); win.focus(); };
 function changed(added = 0) { data.save(state); win.webContents.send("state", state, added); }
-function quickAdd() {
-  const copied = clipboard.readText().trim();
+async function quickAdd() {
+  const copied = (await clipboard.readText().catch(() => "")).trim();
   show();
   win.webContents.send("quick-add", isWeb(copied) ? copied : "");
 }
@@ -28,11 +32,73 @@ function remind() {
   const title = due.length > 1 ? `Miyo ${due.length} şeyi xatırladır` : "Miyo xatırladır";
   const body = due.map((i) => i.title).join("\n").slice(0, 240);
   balloonItem = due[0].id;
-  // Quraşdırıcısız appda Windows bildirişləri çıxmaya bilər, saat yanındakı balon isə işləyir.
+  notify(title, body);
+}
+// Quraşdırıcısız appda Windows bildirişləri çıxmaya bilər, saat yanındakı balon isə işləyir.
+function notify(title, body) {
   if (WIN) tray.displayBalloon({ title, content: body, iconType: "none" });
   else { const n = new Notification({ title, body }); n.on("click", openReminded); n.show(); }
 }
-function openReminded() { show(); win.webContents.send("show-item", balloonItem); }
+function openReminded() { show(); if (balloonItem) win.webContents.send("show-item", balloonItem); balloonItem = null; }
+
+// Kopyalama tarixçəsi yalnız yaddaşdadır, diskə yazılmır. Parol menecerlərinin işarələdiyi mətnlər buraxılır.
+const HIDDEN = ["ExcludeClipboardContentFromMonitorProcessing", "org.nspasteboard.ConcealedType", "x-kde-passwordManagerHint"];
+const isHidden = async () => (await Promise.all(HIDDEN.map((f) => clipboard.has(`electron application/osclipboard;format="${f}"`).catch(() => false)))).some(Boolean);
+async function watchClipboard(on) {
+  clearTimeout(clipTimer);
+  const turn = (clipTurn += 1);
+  if (!on) { clips = []; return; }
+  lastClip = await clipboard.readText().catch(() => "");
+  const look = async () => {
+    const t = await clipboard.readText().catch(() => "");
+    if (t && t !== lastClip) {
+      lastClip = t;
+      if (t !== secret && t.length <= 20000 && !(await isHidden())) {
+        clips = [{ text: t, at: Date.now() }, ...clips.filter((c) => c.text !== t)].slice(0, 60);
+        win.webContents.send("clip", clips);
+      }
+    }
+    if (turn === clipTurn) clipTimer = setTimeout(look, 700);
+  };
+  look();
+}
+
+// Mini rejim: not digər pəncərələrin üstündə, ekranın kənarında qalır.
+function mini(on) {
+  if (on && !fullBounds) {
+    fullBounds = win.getBounds();
+    if (win.isMaximized()) win.unmaximize();
+    const area = require("electron").screen.getDisplayMatching(fullBounds).workArea;
+    win.setMinimumSize(340, 380);
+    win.setBounds({ width: 420, height: Math.min(660, area.height - 40), x: area.x + area.width - 440, y: area.y + 20 });
+    win.setAlwaysOnTop(true);
+  } else if (!on && fullBounds) {
+    win.setAlwaysOnTop(false);
+    win.setBounds(fullBounds);
+    win.setMinimumSize(820, 560);
+    fullBounds = null;
+  }
+}
+
+const safeName = (s) => String(s || "miyo").replace(/[<>:"/\\|?*\x00-\x1f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 90) || "miyo";
+async function saveAs(name, bytes) {
+  const { filePath, canceled } = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath("downloads"), safeName(name)) });
+  if (canceled || !filePath) return false;
+  fs.writeFileSync(filePath, Buffer.from(bytes));
+  return true;
+}
+async function saveMany(list) {
+  const { filePaths, canceled } = await dialog.showOpenDialog(win, { title: "Hara yazım?", properties: ["openDirectory", "createDirectory"], defaultPath: app.getPath("downloads") });
+  if (canceled || !filePaths[0]) return 0;
+  for (const { name, bytes } of list) {
+    // Eyni adlı faylın üstünə yazılmır.
+    const { name: base, ext } = path.parse(safeName(name));
+    let target = path.join(filePaths[0], base + ext);
+    for (let n = 2; fs.existsSync(target); n++) target = path.join(filePaths[0], `${base} ${n}${ext}`);
+    fs.writeFileSync(target, Buffer.from(bytes));
+  }
+  return list.length;
+}
 
 const helperDir = () => app.isPackaged ? path.join(path.dirname(process.execPath), "extension") : path.join(__dirname, "..", "extension");
 
@@ -49,6 +115,19 @@ const handlers = {
   "backup-folder": () => { fs.mkdirSync(data.backups(), { recursive: true }); return shell.openPath(data.backups()); },
   shortcut: () => WIN && shell.writeShortcutLink(path.join(app.getPath("desktop"), "Miyo.lnk"), { target: process.execPath, description: "Miyo", icon: process.execPath, iconIndex: 0 }),
   startup: (on) => app.setLoginItemSettings({ openAtLogin: on }),
+  "save-file": (bytes, ext) => data.saveFile(bytes, ext),
+  "save-as": saveAs, "save-many": saveMany, mini, notify, rates: web.rates,
+  "pack-files": (names) => Object.fromEntries(names.filter(isFile).map((n) => [n, path.join(data.files(), n)]).filter(([, p]) => fs.existsSync(p)).map(([n, p]) => [n, fs.readFileSync(p).toString("base64")])),
+  "unpack-files": (map) => {
+    fs.mkdirSync(data.files(), { recursive: true });
+    for (const [n, b64] of Object.entries(map || {})) if (isFile(n) && !fs.existsSync(path.join(data.files(), n))) fs.writeFileSync(path.join(data.files(), n), Buffer.from(String(b64), "base64"));
+  },
+  "print-note": async (title) => saveAs(`${title}.pdf`, await win.webContents.printToPDF({ pageSize: "A4", printBackground: true, margins: { top: 0.5, bottom: 0.5, left: 0.5, right: 0.5 } })),
+  mic: () => process.platform !== "darwin" || require("electron").systemPreferences.askForMediaAccess("microphone"),
+  clip: async (on) => { if (typeof on === "boolean") await watchClipboard(on); return clips; },
+  "clip-copy": (t) => { lastClip = t; return clipboard.writeText(t); },
+  "clip-clear": () => { clips = []; return clips; },
+  "copy-secret": (t) => { secret = t; return clipboard.writeText(t); },
   "clear-history": () => { state.sessions = []; state.live = null; changed(); },
   "drop-session": (id) => { state.sessions = state.sessions.filter((s) => s.id !== id); changed(); },
   theme: (t) => { nativeTheme.themeSource = t; paintBar(); },
@@ -64,6 +143,17 @@ else {
     state = data.load();
     data.dailyBackup();
     data.save(state);
+    data.sweepFiles(state);
+    protocol.handle("miyo", (req) => {
+      const u = new URL(req.url), name = u.pathname.slice(1);
+      if (u.hostname !== "files" || !isFile(name)) return new Response("", { status: 404 });
+      return net.fetch(pathToFileURL(path.join(data.files(), name)).href, { headers: req.headers });
+    });
+    // Pəncərəyə yalnız mikrofon və kopyalama icazəsi verilir, qalan hər şey bağlıdır.
+    const allowed = (p, d) => p === "clipboard-sanitized-write" || (p === "media" && !(d?.mediaTypes || [d?.mediaType]).includes("video"));
+    session.defaultSession.setPermissionRequestHandler((_w, p, done, d) => done(allowed(p, d)));
+    session.defaultSession.setPermissionCheckHandler((_w, p, _o, d) => allowed(p, d));
+    watchClipboard(state.settings.clipboard);
     nativeTheme.themeSource = state.settings.theme;
     for (const [name, fn] of Object.entries(handlers)) ipcMain.handle(name, (_e, ...args) => fn(...args));
 
@@ -71,7 +161,7 @@ else {
       width: 1180, height: 780, minWidth: 820, minHeight: 560, icon, title: "Miyo",
       backgroundColor: nativeTheme.shouldUseDarkColors ? "#1B1824" : "#E8E6EF",
       titleBarStyle: "hidden", ...(process.platform !== "darwin" && { titleBarOverlay: overlay() }),
-      webPreferences: { preload: path.join(__dirname, "preload.js") },
+      webPreferences: { preload: path.join(__dirname, "preload.js"), backgroundThrottling: false },
     });
     win.removeMenu();
     win.loadFile(path.join("ui", "index.html"));
