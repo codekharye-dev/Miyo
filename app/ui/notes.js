@@ -53,7 +53,7 @@ function notePeek(i) {
 }
 function noteCard(i) {
   const m = methodOf(i.method), b = fix(i.method, i.body), name = i.title || nameFrom(i.method, b), words = plain(i.method, b).slice(0, 190);
-  return h("button.note", { class: i.done ? "done" : "", onclick: () => openNote(i.id) }, notePeek(i), h("strong", {}, name || "Adsız not"), words && words !== name && h("p", {}, words),
+  return h("button.note", { ...drags(i), class: i.done ? "done" : "", onclick: () => openNote(i.id) }, notePeek(i), h("strong", {}, name || "Adsız not"), words && words !== name && h("p", {}, words),
     h("div.row", {}, h("span.tag", {}, ico(m.icon), m.name), i.planId && h("span.tag", {}, ico("package"), planOf(i.planId)?.name), i.remindAt && h("span.tag", {}, ico("bell"), stamp(i.remindAt)), h("span.tag", { style: "margin-left:auto" }, ago(i.edited || i.created))));
 }
 const notesSorted = () => ofType("note").sort((a, b) => (b.edited || b.created) - (a.edited || a.created));

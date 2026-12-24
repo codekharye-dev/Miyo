@@ -106,7 +106,7 @@ function removeItems(ids) {
   if (ids.includes(itemOpen)) closeDrawer();
   change(`${ids.length} şey silindi`, () => { state.items = state.items.filter((i) => !ids.includes(i.id)); picked.clear(); });
 }
-const toggleDone = (i) => change(i.done ? "Geri qaytarıldı" : "Bitdi", () => { i.done = !i.done; if (i.done) i.remindAt = null; });
+const toggleDone = (i) => change(i.done ? "Geri qaytarıldı" : "Bitdi", () => { i.done = !i.done; i.doneAt = i.done ? Date.now() : null; if (i.done) i.remindAt = null; });
 const openLinks = (links) => native.open(links.map((l) => l.url));
 
 function go(name, plan = null) { if (noteOpen) leaveNote(); flush(); toolOpen = null; view = name; planOpen = plan; picked.clear(); closeDrawer(); render(); $("main").scrollTop = 0; }

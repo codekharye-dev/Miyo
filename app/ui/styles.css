@@ -63,30 +63,6 @@ kbd{font:500 11.5px Onest;color:var(--soft);border:1px solid var(--line);border-
 section.part{margin-top:34px}
 .part>.row{margin-bottom:12px}.part>.row h2{flex:1}
 
-/* Tutma qutusu: Miyo qutunun arxasından baxır */
-.catch{position:relative;padding-top:96px}
-.catch .cat{position:absolute;left:44px;top:0;width:124px;height:118px}
-.catch .say{position:absolute;left:186px;top:22px;max-width:min(520px,calc(100% - 200px));background:var(--card);border-radius:14px 14px 14px 3px;padding:10px 15px;font-weight:500;user-select:text}
-.catch form{position:relative;background:var(--box);border-radius:5px 5px 10px 10px;padding:20px;display:flex;gap:9px;box-shadow:inset 0 9px 0 var(--box-side)}
-.catch form::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:54px;margin-left:-27px;background:#D9AC78;opacity:.55}
-.catch form>*{position:relative}
-.catch input{background:#FFFDF9;border-color:var(--box-side);color:#2A2438;min-height:44px;font-size:15px}
-.catch input::placeholder{color:#75695C}
-.catch .btn{min-height:44px;background:var(--box-ink);border-color:var(--box-ink);color:#FBEEDD}
-.catch.over form{background:#DBA566}
-.cat .eyes{transform-origin:62px 66px;animation:blink 5.5s infinite}
-.cat.jump{animation:jump .5s ease 2}.cat.sleep .eyes{display:none}.cat:not(.sleep) .lids{display:none}
-@keyframes blink{0%,95%,100%{transform:scaleY(1)}97.5%{transform:scaleY(.08)}}
-@keyframes jump{50%{transform:translateY(-16px)}}
-
-.dock{display:flex;gap:8px;flex-wrap:wrap}
-.tile{position:relative;width:98px;display:grid;justify-items:center;gap:7px;padding:13px 6px 10px;border-radius:12px;font-size:12.5px;font-weight:500;text-align:center}
-.tile:hover{background:var(--card)}
-.tile .cut{width:100%}
-.fav{display:grid;place-items:center;width:20px;height:20px;border-radius:5px;overflow:hidden;flex:none;background:var(--fc,#8E8A9E);color:#fff;font:600 11px Onest}
-.fav img{width:100%;height:100%;object-fit:contain;background:#fff}
-.tile .fav{width:46px;height:46px;border-radius:12px;font-size:19px}.tile .fav img{padding:8px}
-
 .list{background:var(--card);border-radius:12px;overflow:hidden}
 .item{display:flex;align-items:center;gap:11px;padding:10px 14px;min-height:54px}
 .item+.item{border-top:1px solid var(--line)}
@@ -97,13 +73,6 @@ section.part{margin-top:34px}
 .item .acts{display:flex}
 .tag{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--soft);white-space:nowrap}
 .tag svg{width:13px;height:13px}
-
-.ideas{columns:3 250px;column-gap:14px}
-.idea{display:block;width:100%;break-inside:avoid;margin-bottom:14px;background:var(--card);border-radius:3px 14px 14px 14px;padding:15px 16px}
-.idea:hover{box-shadow:inset 0 0 0 1.5px var(--go)}
-.idea strong{display:block;font-weight:600;overflow-wrap:anywhere}
-.idea p{margin-top:5px;color:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
-.idea .row{margin-top:11px;flex-wrap:wrap}
 
 /* Plan = açıq karton qutu, linklər içindən görünür */
 .boxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(222px,1fr));gap:22px 18px}

@@ -49,13 +49,14 @@ function cleanItem(d) {
     done: d.done === true,
     remindAt: Number.isFinite(d.remindAt) ? d.remindAt : null,
     created: Number.isFinite(d.created) ? d.created : Date.now(),
+    ...(d.done === true && Number.isFinite(d.doneAt) && { doneAt: d.doneAt }),
     ...(d.type === "note" && { method: text(d.method, 20) || "free", body: cleanBody(d.body) || {}, edited: Number.isFinite(d.edited) ? d.edited : Date.now() }),
   });
 }
 function cleanPlan(p) {
   return {
     ...newPlan(text(p.name, 200) || "Adsız plan"), id: text(p.id, 60) || uid(), goal: text(p.goal), done: p.done === true,
-    steps: Array.isArray(p.steps) ? p.steps.map((s) => ({ id: text(s.id, 60) || uid(), text: text(s.text, 500), done: s.done === true })) : [],
+    steps: Array.isArray(p.steps) ? p.steps.map((s) => ({ id: text(s.id, 60) || uid(), text: text(s.text, 500), done: s.done === true, ...(s.done === true && Number.isFinite(s.doneAt) && { doneAt: s.doneAt }) })) : [],
     focus: Number.isFinite(p.focus) ? p.focus : 0,
     created: Number.isFinite(p.created) ? p.created : Date.now(),
   };

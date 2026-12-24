@@ -103,7 +103,7 @@ const ACTIONS = {
   },
   miyo_update(state, a) {
     const i = find(state, a.id), at = a.remind_at ? when(a.remind_at) : null;
-    if (typeof a.done === "boolean") { i.done = a.done; if (a.done) i.remindAt = null; }
+    if (typeof a.done === "boolean") { i.done = a.done; i.doneAt = a.done ? Date.now() : null; if (a.done) i.remindAt = null; }
     if (at) i.remindAt = at;
     return { data: brief(state, i), edited: i.id };
   },

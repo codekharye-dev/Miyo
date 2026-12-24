@@ -6,9 +6,13 @@
 
 ![Ev səhifəsi](docs/ev.png)
 
+![Otaq rəngləri](docs/otaqlar.png)
+
 ## Nə edir
 
 - **Tabları qrup-qrup ayırır.** Brauzerdə `Alt+Shift+S` bas: ikisini bir plana, ikisini bir ideyaya, birini daimi yerə göndər. Saxlanılan tablar bağlanır. Səhifədə mətn seçib sağ klik etsən, mənbəsi ilə birlikdə nota düşür.
+- **Miyo-nun otağı.** Ana səhifədə günün vaxtına görə dəyişən pəncərə, hər gün girdiyin saytların rəfi və bu günün işləri var. Bitirdiyin hər iş həftəyə pəncə izi qoyur və Miyo-ya yeni geyim açır. Dörd otaq rəngi, hərəsinin açıq və tünd görünüşü.
+- **Sürüşdür, yerinə düşsün.** Linki, ideyanı, videonu və ya notu tutub plana, bölməyə və ya "Bu gün" siyahısına at.
 - **Planlar.** Hər plan bir qutudur: linklər, videolar, məqsəd və addımlar. Bütün linklərini bir kliklə açırsan.
 - **İdeyalar.** Bir fikrə bir neçə link bağlanır. Köhnə ideyaları Miyo özü yada salır.
 - **Videolar.** YouTube linkləri özü növbəyə düşür.
