@@ -17,9 +17,11 @@ jobs:
           npm ci
           npm test
           npm run build:win
+          npm run build:claude
       - name: Zip hazırla
         run: |
           Copy-Item -Recurse extension dist/Miyo-win32-x64/extension
+          Copy-Item dist/Miyo.mcpb dist/Miyo-win32-x64/
           Copy-Item README.md dist/Miyo-win32-x64/
           Compress-Archive -Path dist/Miyo-win32-x64 -DestinationPath Miyo-win.zip
       - name: Release dərc et

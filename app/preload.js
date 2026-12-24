@@ -4,6 +4,7 @@ const on = (name) => (fn) => ipcRenderer.on(name, (_e, ...args) => fn(...args));
 contextBridge.exposeInMainWorld("native", {
   load: call("load"), save: call("save"), open: call("open"), title: call("title"),
   github: call("github"), setToken: call("set-token"), info: call("info"),
+  claudeAccess: call("claude-access"), claudeInstall: call("claude-install"),
   helperFolder: call("helper-folder"), backupFolder: call("backup-folder"), shortcut: call("shortcut"),
   startup: call("startup"), clearHistory: call("clear-history"), dropSession: call("drop-session"), theme: call("theme"),
   saveFile: call("save-file"), saveAs: call("save-as"), saveMany: call("save-many"), packFiles: call("pack-files"), unpackFiles: call("unpack-files"),

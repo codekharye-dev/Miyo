@@ -16,6 +16,7 @@
 - **Xatırlatmalar**, `Ctrl+K` axtarışı, hər yerdən `Ctrl+Alt+S` ilə tez saxlama, geri alma, açıq və tünd görünüş, gündəlik ehtiyat nüsxə.
 - **Notlar.** 12 metod: sərbəst, şəkilli izah, Cornell, fikir xəritəsi, video notu, eskiz, siyahı, səsli not, Feynman, 6 sual, vacib və təcili, müqayisə. Hər birinin üç addımlıq şəkilli izahı var.
 - **AI ilə imtahana hazırlıq.** Cornell notunda mühazirədən sual-cavab hazırlayır, boş cavabları doldurur, yazdığın cavabları yoxlayır və zəif yerləri təkrar etdirir. API açarı və ödəniş yoxdur: Miyo sorğunu kopyalayır, sən onu öz Claude, ChatGPT və ya Gemini söhbətinə yapışdırırsan, cavabı kopyalayanda Miyo özü götürür. Kompüterində [Ollama](https://ollama.com) varsa, model birbaşa Miyo-nun içində işləyir.
+- **Claude qoşması (istəyə görə).** Claude masaüstü appında "bunu Miyo-ya not al" deyirsən, o da uyğun metodu seçib notu yazır, link və ideya saxlayır, plan qurur, qeydlərində axtarır. Heç nə silə bilmir. Miyo-da Ayarlar > Claude bölməsində icazə verib **Claude-a əlavə et** bas.
 - **Alətlər.** Fokus taymeri, hesablama və vahid çevirmə, valyuta, QR kod, şəkil kiçiltmə, PDF yığma, mətn təmizləmə, rəng götürmə, parol, kopyalama tarixçəsi, təsadüfi seçim. Fayllar kompüterdən çıxmır.
 - **GitHub (istəyə görə).** Developersənsə, profilin, repoların və son hərəkətlərin ayrıca bölmə olur. Deyilsənsə, heç görünmür.
 
@@ -38,7 +39,7 @@
 
 ## Məxfilik
 
-Qeydlər və tab tarixçəsi yalnız sənin kompüterində saxlanılır, hesab lazım deyil. Miyo internetə yalnız saxladığın linkin başlığını və ikonasını, video şəkillərini, Mərkəzi Bankın məzənnəsini (valyuta və ya axtarış açılanda) və qoşmusansa GitHub məlumatını almaq üçün çıxır. AI söhbətinə yalnız sənin özün yapışdırdığın mətn gedir. Cavabı gözləyərkən Miyo kopyalanan mətnə baxır və yalnız bu sorğunun kodu olanı götürür. Kopyalama tarixçəsi əvvəlcədən söndürülüb, yandırsan, yalnız app açıq olduğu müddətdə yaddaşda qalır. Gizli pəncərələr tarixçəyə yazılmır, tarixçəni ayarlardan söndürmək olar.
+Qeydlər və tab tarixçəsi yalnız sənin kompüterində saxlanılır, hesab lazım deyil. Miyo internetə yalnız saxladığın linkin başlığını və ikonasını, video şəkillərini, Mərkəzi Bankın məzənnəsini (valyuta və ya axtarış açılanda) və qoşmusansa GitHub məlumatını almaq üçün çıxır. Claude qoşması əvvəlcədən söndürülüdür. Yandırsan, Claude-un oxuduğu qeydlər onun söhbətinə düşür. AI söhbətinə yalnız sənin özün yapışdırdığın mətn gedir. Cavabı gözləyərkən Miyo kopyalanan mətnə baxır və yalnız bu sorğunun kodu olanı götürür. Kopyalama tarixçəsi əvvəlcədən söndürülüb, yandırsan, yalnız app açıq olduğu müddətdə yaddaşda qalır. Gizli pəncərələr tarixçəyə yazılmır, tarixçəni ayarlardan söndürmək olar.
 
 ## Mənbə koddan
 

@@ -1,11 +1,14 @@
-native.onState((next, added) => {
+native.onState((next, added, claude) => {
   // Hazırda yazılan not və plan pəncərədəki nüsxəsi ilə qalır ki, yazı itməsin.
-  const note = byId(noteOpen), plan = planOf(planOpen);
+  // Claude açıq nota və ya plana yazıbsa, onun nüsxəsi keçərlidir.
+  const theirs = claude?.edited, note = theirs !== noteOpen && byId(noteOpen), plan = theirs !== planOpen && planOf(planOpen);
   state = next;
   if (note) state.items = state.items.map((i) => { if (i.id !== note.id) return i; note.remindAt = i.remindAt; return note; });
   if (plan) state.plans = state.plans.map((p) => (p.id === plan.id ? plan : p));
   if (note || plan) later();
-  if (typing() || noteOpen || toolOpen) { drawSide(); drawBulk(); } else render();
+  if (theirs && [noteOpen, planOpen].includes(theirs) && !$("modal").open) render();
+  else if (typing() || noteOpen || toolOpen) { drawSide(); drawBulk(); } else render();
+  if (claude) { hop(); const i = byId(claude.added || theirs), n = i ? label(i) : planOf(theirs)?.name || ""; return toast(`Claude ${claude.added ? "əlavə etdi" : "yenilədi"}: ${n}`, claude.added && (() => { state.items = state.items.filter((x) => x.id !== claude.added); if (noteOpen === claude.added) noteOpen = null; commit(); })); }
   if (added) { hop(); toast(`Brauzerdən ${added} şey gəldi`); }
 });
 native.onQuickAdd((url) => {

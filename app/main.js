@@ -16,7 +16,7 @@ let win, tray, state, quitting = false, balloonItem = null, fullBounds = null, c
 protocol.registerSchemesAsPrivileged([{ scheme: "miyo", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }]);
 
 const show = () => { if (win.isMinimized()) win.restore(); win.show(); win.focus(); };
-function changed(added = 0) { data.save(state); win.webContents.send("state", state, added); }
+function changed(added = 0, claude = null) { data.save(state); win.webContents.send("state", state, added, claude && { added: claude.added, edited: claude.edited }); }
 async function quickAdd() {
   const copied = (await clipboard.readText().catch(() => "")).trim();
   show();
@@ -115,6 +115,20 @@ async function saveMany(list) {
   return list.length;
 }
 
+// Claude girişi yalnız istifadəçi icazə verəndə açılır: açar faylı onda yaranır, söndürüləndə silinir.
+const keyFile = () => path.join(data.dir(), "claude.key");
+let claudeKey = "";
+function claudeAccess(on) {
+  if (on) { claudeKey = require("crypto").randomBytes(24).toString("hex"); fs.writeFileSync(keyFile(), claudeKey, { mode: 0o600 }); }
+  else { claudeKey = ""; fs.rmSync(keyFile(), { force: true }); }
+}
+async function claudeInstall() {
+  const file = app.isPackaged ? path.join(path.dirname(process.execPath), "Miyo.mcpb") : path.join(__dirname, "..", "dist", "Miyo.mcpb");
+  if (!fs.existsSync(file)) return "missing";
+  if (await shell.openPath(file)) { shell.showItemInFolder(file); return "folder"; }
+  return "";
+}
+
 const helperDir = () => app.isPackaged ? path.join(path.dirname(process.execPath), "extension") : path.join(__dirname, "..", "extension");
 
 const handlers = {
@@ -125,7 +139,8 @@ const handlers = {
   title: web.pageTitle,
   github: (force) => web.github(state.settings.githubUser, force),
   "set-token": (t) => { try { web.setToken(String(t || "").trim()); return ""; } catch (e) { return e.message; } },
-  info: () => ({ version: app.getVersion(), hasToken: web.hasToken(), startup: app.getLoginItemSettings().openAtLogin, win: WIN, mac: process.platform === "darwin" }),
+  info: () => ({ version: app.getVersion(), hasToken: web.hasToken(), claude: !!claudeKey, startup: app.getLoginItemSettings().openAtLogin, win: WIN, mac: process.platform === "darwin" }),
+  "claude-access": claudeAccess, "claude-install": claudeInstall,
   "helper-folder": () => shell.openPath(helperDir()),
   "backup-folder": () => { fs.mkdirSync(data.backups(), { recursive: true }); return shell.openPath(data.backups()); },
   shortcut: () => WIN && shell.writeShortcutLink(path.join(app.getPath("desktop"), "Miyo.lnk"), { target: process.execPath, description: "Miyo", icon: process.execPath, iconIndex: 0 }),
@@ -160,6 +175,7 @@ else {
     data.dailyBackup();
     data.save(state);
     data.sweepFiles(state);
+    try { claudeKey = fs.readFileSync(keyFile(), "utf8").trim(); } catch {}
     protocol.handle("miyo", (req) => {
       const u = new URL(req.url), name = u.pathname.slice(1);
       if (u.hostname !== "files" || !isFile(name)) return new Response("", { status: 404 });
@@ -200,6 +216,6 @@ else {
     tray.on("balloon-click", openReminded);
     globalShortcut.register("Control+Alt+S", quickAdd);
     setInterval(remind, 20e3);
-    serve(() => state, changed, (port) => dialog.showErrorBox("Miyo", `${port} portu məşğuldur, brauzer köməkçisi işləməyəcək.`));
+    serve(() => state, changed, (port) => dialog.showErrorBox("Miyo", `${port} portu məşğuldur, brauzer köməkçisi işləməyəcək.`), () => claudeKey);
   });
 }

@@ -1,0 +1,21 @@
+{
+  "manifest_version": "0.3",
+  "name": "miyo",
+  "display_name": "Miyo",
+  "version": "0.5.0",
+  "description": "Claude Miyo-ya not yazır, link və ideya saxlayır, plan qurur.",
+  "author": { "name": "codekharye-dev", "url": "https://github.com/codekharye-dev/Miyo" },
+  "icon": "icon.png",
+  "server": { "type": "node", "entry_point": "server/index.js", "mcp_config": { "command": "node", "args": ["${__dirname}/server/index.js"] } },
+  "tools_generated": false,
+  "tools": [
+    { "name": "miyo_search", "description": "Qeydlərdə axtarır" },
+    { "name": "miyo_read", "description": "Bir qeydi oxuyur" },
+    { "name": "miyo_add_note", "description": "Yeni not yazır" },
+    { "name": "miyo_add_to_note", "description": "Olan nota əlavə edir" },
+    { "name": "miyo_save", "description": "Link və ya ideya saxlayır" },
+    { "name": "miyo_plan", "description": "Plan qurur" },
+    { "name": "miyo_update", "description": "Bitdi işarəsi və xatırlatma qoyur" }
+  ],
+  "compatibility": { "platforms": ["win32", "darwin"] }
+}
