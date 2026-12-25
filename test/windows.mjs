@@ -68,5 +68,9 @@ try {
   ok("alınmayanda köhnə versiya qalır", versionOf() === OLD);
   lock.kill();
   console.log("Hamısı keçdi");
+} catch (e) {
+  console.log("Vaxt bitdi, vəziyyət:", { running: running(), version: versionOf(), update: fs.existsSync(path.join(data, "update")) && fs.readdirSync(path.join(data, "update")) });
+  for (const f of ["gedis.txt", "netice"]) try { console.log(`Vaxt ${f}:\n${fs.readFileSync(path.join(data, "update", f), "utf8")}`.replace(/\n/g, "\nVaxt | ")); } catch {}
+  throw e;
 } finally { kill(); }
 process.exit(0);

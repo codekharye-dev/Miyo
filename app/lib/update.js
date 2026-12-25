@@ -75,6 +75,7 @@ function writable(dir) {
 const SWAP = `@echo off
 setlocal DisableDelayedExpansion
 set TRY=0
+echo basladi %MIYO_PID%>gedis.txt
 :wait
 tasklist /FI "PID eq %MIYO_PID%" /NH 2>nul | find " %MIYO_PID% " >nul
 if errorlevel 1 goto closed
@@ -84,22 +85,23 @@ ping -n 2 127.0.0.1 >nul
 goto wait
 :closed
 if "%MIYO_FULL%"=="1" goto backupall
-robocopy "%MIYO_APP%\\resources" "%MIYO_DIR%\\kohne\\resources" app.asar /R:20 /W:1 >nul
+robocopy "%MIYO_APP%\\resources" "%MIYO_DIR%\\kohne\\resources" app.asar /R:20 /W:1 /NP /NFL /NDL >>gedis.txt 2>&1
 if errorlevel 8 goto fail
 goto copy
 :backupall
-robocopy "%MIYO_APP%" "%MIYO_DIR%\\kohne" /E /R:20 /W:1 >nul
+robocopy "%MIYO_APP%" "%MIYO_DIR%\\kohne" /E /R:20 /W:1 /NP /NFL /NDL >>gedis.txt 2>&1
 if errorlevel 8 goto fail
 :copy
-robocopy "%MIYO_NEW%" "%MIYO_APP%" /E /IS /IT /R:20 /W:1 >nul
+robocopy "%MIYO_NEW%" "%MIYO_APP%" /E /IS /IT /R:20 /W:1 /NP /NFL /NDL >>gedis.txt 2>&1
 if errorlevel 8 goto undo
 echo ok>"%MIYO_DIR%\\netice"
 goto open
 :undo
-robocopy "%MIYO_DIR%\\kohne" "%MIYO_APP%" /E /IS /IT /R:20 /W:1 >nul
+robocopy "%MIYO_DIR%\\kohne" "%MIYO_APP%" /E /IS /IT /R:20 /W:1 /NP /NFL /NDL >>gedis.txt 2>&1
 :fail
 echo fail>"%MIYO_DIR%\\netice"
 :open
+echo acilir>>gedis.txt
 start "" "%MIYO_APP%\\Miyo.exe"
 `.replace(/\n/g, "\r\n");
 function swap({ dir, root, app, full, pid }) {
