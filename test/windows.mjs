@@ -13,7 +13,7 @@ const running = () => execSync("tasklist /FI \"IMAGENAME eq Miyo.exe\" /NH").toS
 const versionOf = () => { asar.uncacheAll(); return JSON.parse(asar.extractFile(path.join(appDir, "resources", "app.asar"), "package.json")).version; };
 
 const src = path.join(tmp, "src");
-fs.cpSync("app", src, { recursive: true, filter: (f) => !f.includes("node_modules") });
+await fs.promises.cp("app", src, { recursive: true, filter: (f) => !f.includes("node_modules") });
 const edit = (f, fn) => fs.writeFileSync(path.join(src, f), fn(fs.readFileSync(path.join(src, f), "utf8")));
 edit("package.json", (s) => s.replace(`"version": "${version}"`, `"version": "${OLD}"`));
 edit("lib/update.js", (s) => s.replaceAll("https://api.github.com/", `http://127.0.0.1:${PORT}/`).replaceAll('FILES = "https://github.com/', `FILES = "http://127.0.0.1:${PORT}/`));
@@ -21,9 +21,9 @@ await asar.createPackage(src, path.join(tmp, "old.asar"));
 const bytes = fs.readFileSync(zip), name = path.basename(zip);
 http.createServer((q, r) => (q.url.includes("/releases?") ? r.end(JSON.stringify([{ tag_name: `v${version}`, body: "- Sınaq", assets: [{ name, size: bytes.length, digest: `sha256:${crypto.createHash("sha256").update(bytes).digest("hex")}`, browser_download_url: `http://127.0.0.1:${PORT}/codekharye-dev/Miyo/releases/download/x/${name}` }] }])) : r.end(bytes))).listen(PORT);
 
-function install() {
+async function install() {
   fs.rmSync(home, { recursive: true, force: true }); fs.rmSync(data, { recursive: true, force: true });
-  fs.cpSync(built, appDir, { recursive: true }); fs.copyFileSync(path.join(tmp, "old.asar"), path.join(appDir, "resources", "app.asar"));
+  await fs.promises.cp(built, appDir, { recursive: true }); fs.copyFileSync(path.join(tmp, "old.asar"), path.join(appDir, "resources", "app.asar"));
 }
 async function open() {
   spawn(path.join(appDir, "Miyo.exe"), [`--remote-debugging-port=${DBG}`], { detached: true, stdio: "ignore" }).unref();
@@ -47,7 +47,7 @@ async function update(m) {
 }
 kill();
 try {
-  install();
+  await install();
   let m = await open();
   await m.run("capture('Yenilənəndə itməsin')"); await m.run("go('home')"); await m.shot("0-ev"); await m.run("go('calendar')"); await m.shot("0-teqvim");
   await update(m);
@@ -58,7 +58,7 @@ try {
   await until(() => !fs.existsSync(path.join(data, "update")), 30, "müvəqqəti fayllar silinmədi"); ok("müvəqqəti fayllar silinir", true);
   kill(); await sleep(1500);
 
-  install(); m = await open(); await update(m);
+  await install(); m = await open(); await update(m);
   // README kilidlənir ki, yazı alınmasın.
   const lock = spawn("powershell", ["-NoProfile", "-Command", "$f=[IO.File]::Open($env:LOCKED,'Open','Read','None'); Write-Output hazir; Start-Sleep 240"], { env: { ...process.env, LOCKED: path.join(appDir, "README.md") } });
   await new Promise((r) => lock.stdout.once("data", r));
