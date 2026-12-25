@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "miyo",
   "display_name": "Miyo",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "Claude Miyo-ya not yazır, link və ideya saxlayır, plan qurur.",
   "author": { "name": "codekharye-dev", "url": "https://github.com/codekharye-dev/Miyo" },
   "icon": "icon.png",

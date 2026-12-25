@@ -5,6 +5,8 @@ const path = require("path"), os = require("os"), crypto = require("crypto"), { 
 const fs = (() => { try { return require("original-fs"); } catch { return require("fs"); } })();
 const API = "https://api.github.com/repos/codekharye-dev/Miyo/releases?per_page=20";
 const FILES = "https://github.com/codekharye-dev/Miyo/releases/download/";
+// Əsas mənbə adi fayldır: API-nin saatda 60 sorğu limiti bir internet ünvanındakı hamı üçün ortaqdır və tez dolur.
+const LATEST = "https://github.com/codekharye-dev/Miyo/releases/latest/download/latest.json";
 const ROOT = "Miyo-win32-x64";
 
 const parts = (v) => (/^v?\d+\.\d+\.\d+$/.test(v || "") ? v.replace("v", "").split(".").map(Number) : null);
@@ -28,6 +30,10 @@ function pick(releases, version, electron) {
   return null;
 }
 async function find(get, version, electron) {
+  try {
+    const f = await get(LATEST, { headers: { "User-Agent": "Miyo" }, cache: "no-store", signal: AbortSignal.timeout(15e3) }), list = f.ok && await f.json();
+    if (Array.isArray(list)) return pick(list, version, electron);
+  } catch {}
   const r = await get(API, { headers: { Accept: "application/vnd.github+json", "User-Agent": "Miyo" }, signal: AbortSignal.timeout(15e3) });
   if (r.status === 403 || r.status === 429) throw new Error("GitHub indi çox sorğu aldığını deyir. Bir saatdan sonra yenidən yoxla.");
   if (!r.ok) throw new Error(`GitHub cavab vermədi (${r.status}).`);

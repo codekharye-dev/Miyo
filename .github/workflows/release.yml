@@ -56,4 +56,5 @@ jobs:
           $log = (Get-Content app/changelog.json -Raw -Encoding utf8 | ConvertFrom-Json)[0]
           $notes = "$($log.title)`n`n" + (($log.items | ForEach-Object { "- $_" }) -join "`n") + "`n`nİlk dəfə qurursan: Miyo-win.zip-i yüklə, çıxar, Miyo.exe-ni aç. Sonrakı versiyaları Miyo özü yükləyir."
           [IO.File]::WriteAllText("$pwd/notes.md", $notes)
-          gh release create "v$($log.version)" Miyo-win.zip (Get-Item Miyo-update-electron-*.zip).FullName --target $env:GITHUB_SHA --title "Miyo v$($log.version)" --notes-file notes.md
+          node scripts/latest.mjs latest.json Miyo-win.zip (Get-Item Miyo-update-electron-*.zip).FullName
+          gh release create "v$($log.version)" latest.json Miyo-win.zip (Get-Item Miyo-update-electron-*.zip).FullName --target $env:GITHUB_SHA --title "Miyo v$($log.version)" --notes-file notes.md

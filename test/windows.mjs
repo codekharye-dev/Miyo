@@ -16,10 +16,13 @@ const src = path.join(tmp, "src");
 await fs.promises.cp("app", src, { recursive: true, filter: (f) => !f.includes("node_modules") });
 const edit = (f, fn) => fs.writeFileSync(path.join(src, f), fn(fs.readFileSync(path.join(src, f), "utf8")));
 edit("package.json", (s) => s.replace(`"version": "${version}"`, `"version": "${OLD}"`));
-edit("lib/update.js", (s) => s.replaceAll("https://api.github.com/", `http://127.0.0.1:${PORT}/`).replaceAll('FILES = "https://github.com/', `FILES = "http://127.0.0.1:${PORT}/`));
+edit("lib/update.js", (s) => s.replaceAll("https://api.github.com/", `http://127.0.0.1:${PORT}/`).replaceAll('"https://github.com/', `"http://127.0.0.1:${PORT}/`));
 await asar.createPackage(src, path.join(tmp, "old.asar"));
-const bytes = fs.readFileSync(zip), name = path.basename(zip);
-http.createServer((q, r) => (q.url.includes("/releases?") ? r.end(JSON.stringify([{ tag_name: `v${version}`, body: "- Sınaq", assets: [{ name, size: bytes.length, digest: `sha256:${crypto.createHash("sha256").update(bytes).digest("hex")}`, browser_download_url: `http://127.0.0.1:${PORT}/codekharye-dev/Miyo/releases/download/x/${name}` }] }])) : r.end(bytes))).listen(PORT);
+const bytes = fs.readFileSync(zip);
+// latest.json əsl buraxılışdakı kimi yaranır, API isə limiti dolmuş kimi 403 qaytarır.
+execSync(`node scripts/latest.mjs "${path.join(tmp, "latest.json")}" "${zip}"`);
+const latest = fs.readFileSync(path.join(tmp, "latest.json"), "utf8").replaceAll("https://github.com/", `http://127.0.0.1:${PORT}/`);
+http.createServer((q, r) => { if (q.url.endsWith("/latest.json")) r.end(latest); else if (q.url.endsWith(".zip")) r.end(bytes); else { r.statusCode = 403; r.end(); } }).listen(PORT);
 
 async function install() {
   fs.rmSync(home, { recursive: true, force: true }); fs.rmSync(data, { recursive: true, force: true });

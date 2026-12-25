@@ -28,6 +28,12 @@ test("internet yoxdursa aydın mesaj, sonra yenidən yoxlamaq olur", async () =>
   assert.match((await u.check()).error, /İnternet/); up = true;
   const s = await u.check(); assert.equal(s.phase, "none"); assert.equal(s.error, "");
 });
+test("GitHub API limiti dolsa da yeni versiya tapılır", async () => {
+  const mk = (file) => createUpdater({ get: async (u) => (u.includes("api.github.com") ? new Response("", { status: 403 }) : file()), version: "0.8.0", electron: "1", dir: path.join(os.tmpdir(), "miyo-yox"), appDir: ".", can: false, send() {}, quit() {} });
+  const s = await mk(() => new Response(JSON.stringify([rel("0.9.0", ["Miyo-win.zip"]), rel("0.8.5", [])]))).check();
+  assert.equal(s.up.version, "0.9.0"); assert.equal(s.up.news.length, 2);
+  assert.match((await mk(() => new Response("", { status: 404 })).check()).error, /çox sorğu/);
+});
 test("versiya hər yerdə eynidir və dəyişikliklər yazılıb", () => {
   const read = (f) => JSON.parse(fs.readFileSync(path.join(__dirname, "..", f))), v = read("app/package.json").version;
   assert.equal(read("app/changelog.json")[0].version, v); assert.equal(read("extension/manifest.json").version, v); assert.equal(read("claude/manifest.json").version, v);
