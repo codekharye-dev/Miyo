@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld("native", {
   mini: call("mini"), printNote: call("print-note"), notify: call("notify"), rates: call("rates"), mic: call("mic"),
   clip: call("clip"), clipCopy: call("clip-copy"), clipClear: call("clip-clear"), copySecret: call("copy-secret"),
   aiModels: call("ai-models"), aiRun: call("ai-run"), aiWait: call("ai-wait"), aiStop: call("ai-stop"),
+  updateState: call("update-state"), updateCheck: call("update-check"), updateLoad: call("update-load"), updateCancel: call("update-cancel"), updateApply: call("update-apply"), onUpdate: on("update"),
   shot: call("shot"), hide: call("hide"), onShot: on("shot"), onSnips: on("snips"),
   onClip: on("clip"), onState: on("state"), onQuickAdd: on("quick-add"), onShowItem: on("show-item"),
 });

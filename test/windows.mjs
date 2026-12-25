@@ -1,0 +1,72 @@
+// Əsl Windows-da: köhnə versiya açılır, saxta GitHub-dan yenilənir, yeni versiya özü açılır. Sonra yazı alınmayanda geri qayıtma yoxlanır.
+// İşlətmək: node test/windows.mjs <Miyo qovluğu> <yeniləmə paketi>. Yalnız müvəqqəti maşında, Miyo məlumatlarını dəyişir.
+import fs from "node:fs"; import path from "node:path"; import http from "node:http"; import crypto from "node:crypto"; import os from "node:os";
+import { spawn, execSync } from "node:child_process"; import { createRequire } from "node:module";
+if (process.platform !== "win32" || !process.env.CI) throw new Error("Bu sınaq yalnız CI-dakı Windows üçündür.");
+const asar = await import(createRequire(path.resolve("app/package.json")).resolve("@electron/packager").replace(/@electron[\\/]packager.*/, "@electron/asar/lib/asar.js").replace(/^/, "file:///").replace(/\\/g, "/"));
+const [built, zip] = process.argv.slice(2).map((p) => path.resolve(p)), version = JSON.parse(fs.readFileSync("app/package.json")).version, OLD = "0.0.1", PORT = 47700, DBG = 9555;
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "miyo-")), home = path.join(tmp, "Şəkil & mənim 100% qovluğum"), appDir = path.join(home, "Miyo-win32-x64"), data = path.join(process.env.APPDATA, "Miyo");
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), ok = (name, x) => { console.log(x ? "OK  " : "XƏTA", name); if (!x) throw new Error(name); };
+const until = async (fn, sec, name) => { for (let n = 0; n < sec * 2; n++) { try { const x = await fn(); if (x) return x; } catch {} await sleep(500); } throw new Error(`Vaxt bitdi: ${name}`); };
+const kill = () => { try { execSync("taskkill /F /IM Miyo.exe", { stdio: "ignore" }); } catch {} };
+const running = () => execSync("tasklist /FI \"IMAGENAME eq Miyo.exe\" /NH").toString().includes("Miyo.exe");
+const versionOf = () => { asar.uncacheAll(); return JSON.parse(asar.extractFile(path.join(appDir, "resources", "app.asar"), "package.json")).version; };
+
+const src = path.join(tmp, "src");
+fs.cpSync("app", src, { recursive: true, filter: (f) => !f.includes("node_modules") });
+const edit = (f, fn) => fs.writeFileSync(path.join(src, f), fn(fs.readFileSync(path.join(src, f), "utf8")));
+edit("package.json", (s) => s.replace(`"version": "${version}"`, `"version": "${OLD}"`));
+edit("lib/update.js", (s) => s.replaceAll("https://api.github.com/", `http://127.0.0.1:${PORT}/`).replaceAll('FILES = "https://github.com/', `FILES = "http://127.0.0.1:${PORT}/`));
+await asar.createPackage(src, path.join(tmp, "old.asar"));
+const bytes = fs.readFileSync(zip), name = path.basename(zip);
+http.createServer((q, r) => (q.url.includes("/releases?") ? r.end(JSON.stringify([{ tag_name: `v${version}`, body: "- Sınaq", assets: [{ name, size: bytes.length, digest: `sha256:${crypto.createHash("sha256").update(bytes).digest("hex")}`, browser_download_url: `http://127.0.0.1:${PORT}/codekharye-dev/Miyo/releases/download/x/${name}` }] }])) : r.end(bytes))).listen(PORT);
+
+function install() {
+  fs.rmSync(home, { recursive: true, force: true }); fs.rmSync(data, { recursive: true, force: true });
+  fs.cpSync(built, appDir, { recursive: true }); fs.copyFileSync(path.join(tmp, "old.asar"), path.join(appDir, "resources", "app.asar"));
+}
+async function open() {
+  spawn(path.join(appDir, "Miyo.exe"), [`--remote-debugging-port=${DBG}`], { detached: true, stdio: "ignore" }).unref();
+  const page = await until(async () => (await (await fetch(`http://127.0.0.1:${DBG}/json`)).json()).find((p) => p.type === "page"), 60, "Miyo açılmadı"), ws = new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((r, no) => { ws.onopen = r; ws.onerror = no; });
+  let id = 0; const wait = new Map();
+  ws.onmessage = (e) => { const m = JSON.parse(e.data); wait.get(m.id)?.(m); };
+  const send = (method, params) => new Promise((r) => { wait.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
+  const run = async (expression) => { const m = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }); if (m.result?.exceptionDetails) throw new Error(JSON.stringify(m.result.exceptionDetails)); return m.result?.result?.value; };
+  const shot = async (n) => { await sleep(700); fs.mkdirSync("shots", { recursive: true }); fs.writeFileSync(`shots/${n}.png`, Buffer.from((await send("Page.captureScreenshot", { format: "png" })).result.data, "base64")); };
+  await until(() => run("!!state && !!document.querySelector('.catch')"), 30, "ev səhifəsi");
+  return { run, shot };
+}
+async function update(m) {
+  await m.run("state.settings.welcomed = true; if ($('modal').open) $('modal').close(); go('updates'); persist()");
+  ok("yeni versiya tapılır", (await m.run("native.updateCheck().then((s) => s.phase + ' ' + s.up?.version)")) === `found ${version}`);
+  await m.shot("1-tapildi");
+  const s = await m.run("native.updateLoad().then((s) => s.phase + ' ' + s.error)");
+  ok(`yüklənir və açılır (${s})`, s.startsWith("ready"));
+  await m.shot("2-hazir");
+}
+kill();
+try {
+  install();
+  let m = await open();
+  await m.run("capture('Yenilənəndə itməsin')"); await m.run("go('home')"); await m.shot("0-ev"); await m.run("go('calendar')"); await m.shot("0-teqvim");
+  await update(m);
+  m.run("native.updateApply()").catch(() => {});
+  await until(() => JSON.parse(fs.readFileSync(path.join(data, "data.json"))).settings.lastVersion === version, 90, "yeni versiya açılmadı");
+  ok("fayllar yenidir", versionOf() === version); ok("Miyo açıqdır", running());
+  ok("qeyd yerindədir", JSON.parse(fs.readFileSync(path.join(data, "data.json"))).items.some((i) => i.title === "Yenilənəndə itməsin"));
+  await until(() => !fs.existsSync(path.join(data, "update")), 30, "müvəqqəti fayllar silinmədi"); ok("müvəqqəti fayllar silinir", true);
+  kill(); await sleep(1500);
+
+  install(); m = await open(); await update(m);
+  // README kilidlənir ki, yazı alınmasın.
+  const lock = spawn("powershell", ["-NoProfile", "-Command", "$f=[IO.File]::Open($env:LOCKED,'Open','Read','None'); Write-Output hazir; Start-Sleep 240"], { env: { ...process.env, LOCKED: path.join(appDir, "README.md") } });
+  await new Promise((r) => lock.stdout.once("data", r));
+  m.run("native.updateApply()").catch(() => {});
+  await until(() => !running(), 30, "Miyo bağlanmadı");
+  await until(running, 120, "köhnə versiya geri açılmadı");
+  ok("alınmayanda köhnə versiya qalır", versionOf() === OLD);
+  lock.kill();
+  console.log("Hamısı keçdi");
+} finally { kill(); }
+process.exit(0);

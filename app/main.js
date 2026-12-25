@@ -8,13 +8,14 @@ const web = require("./lib/web.js");
 const { serve } = require("./lib/server.js");
 const local = require("./lib/local.js");
 const Cal = require("./lib/calendar.js");
+const { createUpdater } = require("./lib/update.js");
 const { takeShot } = require("./lib/shot.js");
 
 // Gün sahələri gün/ay/il ardıcıllığı ilə görünsün.
 app.commandLine.appendSwitch("lang", "en-GB");
 const WIN = process.platform === "win32";
 const icon = path.join(__dirname, "icons", WIN ? "icon.ico" : "128.png");
-let win, tray, state, quitting = false, balloonItem = null, fullBounds = null, clips = [], clipTimer = null, clipTurn = 0, lastClip = "", secret = "";
+let win, tray, state, quitting = false, balloonItem = null, updater = null, fullBounds = null, clips = [], clipTimer = null, clipTurn = 0, lastClip = "", secret = "";
 
 // Notlardakı şəkil və səslər miyo://files/<ad> ünvanı ilə oxunur.
 protocol.registerSchemesAsPrivileged([{ scheme: "miyo", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }]);
@@ -151,7 +152,8 @@ const handlers = {
   title: web.pageTitle,
   github: (force) => web.github(state.settings.githubUser, force),
   "set-token": (t) => { try { web.setToken(String(t || "").trim()); return ""; } catch (e) { return e.message; } },
-  info: () => ({ version: app.getVersion(), hasToken: web.hasToken(), claude: !!claudeKey, startup: app.getLoginItemSettings().openAtLogin, win: WIN, mac: process.platform === "darwin" }),
+  info: () => ({ version: app.getVersion(), changelog: require("./changelog.json"), hasToken: web.hasToken(), claude: !!claudeKey, startup: app.getLoginItemSettings().openAtLogin, win: WIN, mac: process.platform === "darwin" }),
+  "update-state": () => updater.state(), "update-check": () => updater.check(), "update-load": () => updater.load(), "update-cancel": () => updater.cancel(), "update-apply": () => updater.apply(),
   shot, hide: () => win.hide(),
   "claude-access": claudeAccess, "claude-install": claudeInstall,
   "helper-folder": () => shell.openPath(helperDir()),
@@ -233,6 +235,10 @@ else {
     globalShortcut.register("Control+Alt+X", shot);
     globalShortcut.register("Control+Alt+V", snips);
     setInterval(remind, 20e3);
-    serve(() => state, changed, (port) => dialog.showErrorBox("Miyo", `${port} portu məşğuldur, brauzer köməkçisi işləməyəcək.`), () => claudeKey);
+    updater = createUpdater({ get: (url, o) => net.fetch(url, o), version: app.getVersion(), electron: process.versions.electron, dir: path.join(data.dir(), "update"), appDir: path.dirname(process.execPath), can: WIN && app.isPackaged, send: (s) => { if (!win.isDestroyed()) win.webContents.send("update", s); }, quit: () => app.quit() });
+    const lookForUpdate = () => { if (state.settings.autoUpdate !== false) updater.check(); };
+    setTimeout(lookForUpdate, 8e3);
+    setInterval(lookForUpdate, 6 * 36e5);
+    serve(() => state, changed, (port) => dialog.showErrorBox("Miyo", `${port} portu məşğuldur, brauzer köməkçisi işləməyəcək.`), () => claudeKey, app.getVersion());
   });
 }

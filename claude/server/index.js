@@ -51,7 +51,7 @@ const send = (m) => process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", ...
 const KNOWN = ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"];
 async function handle({ id, method, params }) {
   if (id === undefined) return;
-  if (method === "initialize") return send({ id, result: { protocolVersion: KNOWN.includes(params?.protocolVersion) ? params.protocolVersion : KNOWN.at(-1), capabilities: { tools: {} }, serverInfo: { name: "miyo", title: "Miyo", version: "0.7.0" }, instructions: "Miyo is the user's desktop app for notes, links, ideas, videos and plans. When they ask to note, save or remember something in Miyo, use these tools." } });
+  if (method === "initialize") return send({ id, result: { protocolVersion: KNOWN.includes(params?.protocolVersion) ? params.protocolVersion : KNOWN.at(-1), capabilities: { tools: {} }, serverInfo: { name: "miyo", title: "Miyo", version: "0.8.0" }, instructions: "Miyo is the user's desktop app for notes, links, ideas, videos and plans. When they ask to note, save or remember something in Miyo, use these tools." } });
   if (method === "ping") return send({ id, result: {} });
   if (method === "tools/list") return send({ id, result: { tools: TOOLS } });
   if (method === "tools/call") {

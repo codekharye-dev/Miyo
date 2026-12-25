@@ -45,4 +45,5 @@ addEventListener("drop", (e) => {
   render();
   if (!state.settings.welcomed) welcome();
   loadGithub();
+  startUpdates();
 })();

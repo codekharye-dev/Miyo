@@ -26,6 +26,7 @@
 - **Təqvim.** "Hər cümə axşamı 09:00-10:20 Şəbəkələr" yaz, Miyo günü, saatı və təkrarı özü oxuyur. İmtahana, təhvilə və sınaq müddətinin bitməsinə neçə gün qaldığını göstərir, vaxtında xəbər verir. Üst və alt həftəni tanıyan dərs cədvəli var, hamısı bir faylla telefonun təqviminə köçür.
 - **Hazır mətnlər.** Promptlar, həştəqlər, məktublar. `{mövzu}` kimi yerləri kopyalayanda soruşur. Başqa proqramda `Ctrl+Alt+V` bas, mətni seç, yapışdır.
 - **Ekran şəkli.** `Ctrl+Alt+X`, sahəni seç, üstündə ox və nömrə çək, kopyala və ya nota qoy.
+- **Özü yenilənir.** Bir dəfə qur, sonrakı versiyaları Yeniliklər səhifəsindən bir düymə ilə al. Paketin tamlığı yoxlanır, yenilənmə alınmasa köhnə versiya geri qayıdır, qeydlərə toxunulmur. Yoxlama üçün Miyo GitHub-a baxır, bunu söndürmək olur.
 - **Alətlər.** Fokus taymeri, hesablama və vahid çevirmə, valyuta, QR kod, şəkil kiçiltmə, PDF yığma, mətn təmizləmə, rəng götürmə, parol, kopyalama tarixçəsi, təsadüfi seçim. Fayllar kompüterdən çıxmır.
 - **GitHub (istəyə görə).** Developersənsə, profilin, repoların və son hərəkətlərin ayrıca bölmə olur. Deyilsənsə, heç görünmür.
 

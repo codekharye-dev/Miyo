@@ -1,11 +1,15 @@
+# Paketləri yığır və əsl Windows-da sınayır. "Run workflow" ilə işə salınanda, üstəlik dərc edir.
 name: Release (Windows)
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
 permissions:
   contents: write
 jobs:
   windows:
     runs-on: windows-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,15 +22,36 @@ jobs:
           npm test
           npm run build:win
           npm run build:claude
-      - name: Zip hazırla
+      - name: Paketləri hazırla
         run: |
-          Copy-Item -Recurse extension dist/Miyo-win32-x64/extension
-          Copy-Item dist/Miyo.mcpb dist/Miyo-win32-x64/
-          Copy-Item README.md dist/Miyo-win32-x64/
-          Compress-Archive -Path dist/Miyo-win32-x64 -DestinationPath Miyo-win.zip
+          $root = "dist/Miyo-win32-x64"
+          Copy-Item -Recurse extension "$root/extension"
+          Copy-Item dist/Miyo.mcpb, README.md "$root/"
+          Compress-Archive -Path $root -DestinationPath Miyo-win.zip
+          # Kiçik paket: mühərrik (Electron) dəyişməyəndə yalnız bunlar yenilənir.
+          $small = "small/Miyo-win32-x64"
+          New-Item -ItemType Directory "$small/resources" | Out-Null
+          Copy-Item "$root/resources/app.asar" "$small/resources/"
+          Copy-Item -Recurse extension "$small/extension"
+          Copy-Item dist/Miyo.mcpb, README.md "$small/"
+          $e = (Get-Content app/node_modules/electron/package.json | ConvertFrom-Json).version
+          Compress-Archive -Path $small -DestinationPath "Miyo-update-electron-$e.zip"
+          Get-ChildItem *.zip | Select-Object Name, Length
+      - name: Yenilənməni sına (kiçik paket)
+        run: node test/windows.mjs dist/Miyo-win32-x64 (Get-Item Miyo-update-electron-*.zip).FullName
+      - name: Yenilənməni sına (tam paket)
+        run: node test/windows.mjs dist/Miyo-win32-x64 Miyo-win.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots
       - name: Release dərc et
+        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $v = (Get-Content app/package.json | ConvertFrom-Json).version
-          gh release create "v$v" Miyo-win.zip --target $env:GITHUB_SHA --title "Miyo v$v (Windows)" --notes "Zipi çıxarın və Miyo.exe faylını açın. Yeniliklər README-dədir. Brauzer köməkçisi extension qovluğundadır."
+          $log = (Get-Content app/changelog.json -Raw -Encoding utf8 | ConvertFrom-Json)[0]
+          $notes = "$($log.title)`n`n" + (($log.items | ForEach-Object { "- $_" }) -join "`n") + "`n`nİlk dəfə qurursan: Miyo-win.zip-i yüklə, çıxar, Miyo.exe-ni aç. Sonrakı versiyaları Miyo özü yükləyir."
+          [IO.File]::WriteAllText("$pwd/notes.md", $notes)
+          gh release create "v$($log.version)" Miyo-win.zip (Get-Item Miyo-update-electron-*.zip).FullName --target $env:GITHUB_SHA --title "Miyo v$($log.version)" --notes-file notes.md

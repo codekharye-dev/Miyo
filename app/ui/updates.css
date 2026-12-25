@@ -1,0 +1,18 @@
+/* Yeni versiya = Miyo-nun gətirdiyi bağlama */
+.parcel{position:relative;padding-top:78px;margin-bottom:16px}
+.parcel .cat{position:absolute;left:52px;top:0}
+.carton{position:relative;background:linear-gradient(90deg,#0000 calc(100% - 190px),#D9AC78 0 calc(100% - 128px),#0000 0),var(--box);border-radius:4px 4px 14px 14px;box-shadow:inset 0 10px 0 var(--box-side);padding:36px 26px 26px}
+.slip{--ink:#2A2438;--soft:#574E60;--line:#D9CDBE;--card:#FFFDF9;--go:#4F43C0;--bad:#A32540;position:relative;max-width:610px;background:#FFFDF9;color:var(--ink);border-radius:5px;padding:22px 24px;display:grid;gap:12px;box-shadow:0 2px 0 var(--box-side)}
+.slip h2{font-size:21px}.slip p{color:var(--soft)}.slip .warn{color:var(--bad);font-weight:500}
+.slip .btn{color:var(--ink);background:#FFFDF9}.slip .btn.dark{background:var(--box-ink);border-color:var(--box-ink);color:#FBEEDD}
+.slip progress{appearance:none;flex:1;height:14px;border:0;border-radius:7px;overflow:hidden;background:#EADFCF}.slip progress::-webkit-progress-bar{background:#EADFCF}.slip progress::-webkit-progress-value{background:var(--box-side);transition:width .2s}
+.pct{width:46px;text-align:right;font-variant-numeric:tabular-nums}
+.autoup{margin:0 0 6px;gap:10px}
+.vers{display:grid;gap:2px}
+.ver{display:grid;grid-template-columns:118px minmax(0,1fr);gap:22px;padding:17px 0;border-top:1px solid var(--line)}.ver:first-child{border-top:0}
+.ver>div:first-child strong{display:block;font:600 16px Unbounded}.ver small{color:var(--soft);font-size:12.5px}
+.ver h3{font:600 15px/1.4 Onest;margin:0 0 5px}.ver.here strong{color:var(--go)}
+.news{margin:0;padding-left:18px;display:grid;gap:4px;user-select:text}.news li::marker{color:var(--box)}
+.vers:has(.new){background:var(--card);border-radius:14px;padding:4px 20px}
+.nav .fresh{margin-left:auto;background:var(--box);color:var(--box-ink);border-radius:6px;padding:0 8px;font-weight:600;font-size:12.5px;line-height:20px}
+@media (max-width:900px){.carton{background:var(--box)}}

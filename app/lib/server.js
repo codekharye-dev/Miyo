@@ -18,7 +18,7 @@ function snapshot(state, { session, tabs }) {
 
 const same = (a, b) => { const [x, y] = [a, b].map((v) => crypto.createHash("sha256").update(String(v)).digest()); return crypto.timingSafeEqual(x, y); };
 
-function serve(getState, changed, onError, claudeKey) {
+function serve(getState, changed, onError, claudeKey, version = "") {
   const server = http.createServer((req, res) => {
     const origin = req.headers.origin || "";
     const reply = (code, body) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); };
@@ -40,11 +40,11 @@ function serve(getState, changed, onError, claudeKey) {
         state.helperSeen = Date.now();
         if (req.url === "/hello") {
           if (first) changed();
-          return reply(200, { plans: state.plans.filter((p) => !p.done).map(({ id, name }) => ({ id, name })) });
+          return reply(200, { version, plans: state.plans.filter((p) => !p.done).map(({ id, name }) => ({ id, name })) });
         }
         if (req.url === "/items") { const added = addTabs(state, data); changed(added); return reply(200, { added }); }
         if (req.url === "/quote") { const added = addQuote(state, data); changed(added); return reply(200, { added }); }
-        if (req.url === "/tabs") { if (state.settings.history && Array.isArray(data.tabs)) snapshot(state, data); changed(); return reply(200, {}); }
+        if (req.url === "/tabs") { if (state.settings.history && Array.isArray(data.tabs)) snapshot(state, data); changed(); return reply(200, { version }); }
         reply(404, {});
       } catch { reply(400, {}); }
     });

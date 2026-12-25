@@ -5,7 +5,10 @@ async function report() {
   let { session } = await chrome.storage.session.get("session");
   if (!session) await chrome.storage.session.set({ session: (session = crypto.randomUUID()) });
   const tabs = (await chrome.tabs.query({})).filter((t) => isWeb(t.url) && !t.incognito).map(slim);
-  await send("/tabs", { session, tabs }).catch(() => {});
+  const app = await send("/tabs", { session, tabs }).catch(() => null);
+  // Miyo yenilənəndə köməkçinin faylları da dəyişir. Hər versiya üçün bir dəfə yenidən yüklənir.
+  const mine = chrome.runtime.getManifest().version, { tried } = await chrome.storage.local.get("tried");
+  if (app?.version && app.version !== mine && tried !== app.version) { await chrome.storage.local.set({ tried: app.version }); chrome.runtime.reload(); }
 }
 const soon = () => { clearTimeout(timer); timer = setTimeout(report, 1500); };
 chrome.tabs.onRemoved.addListener(soon);

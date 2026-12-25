@@ -51,7 +51,7 @@ const doneToggle = (n) => n > 0 && btn(showDone ? "Bitənləri gizlət" : `Bitə
 const split = (items) => [items.filter((i) => !i.done), items.filter((i) => i.done)];
 
 const pages = {
-  calendar: () => calendarPage(), snips: () => snipsPage(),
+  calendar: () => calendarPage(), snips: () => snipsPage(), updates: () => updatesPage(),
   home,
   inbox() {
     const items = inbox();
@@ -183,5 +183,5 @@ function drawSide() {
     nav("snips", "Hazır mətnlər", "quote"), nav("tools", "Alətlər", "wrench"), nav("tabs", "Tab tarixçəsi", "history"),
     ...(state.settings.github ? [nav("github", "GitHub", "github")] : []),
     h("div.gap"), focus.total > 0 && h("button.nav.run", { onclick: () => openTool("focus") }, ico("timer"), focus.rest ? "Fasilə" : "Fokus", h("b", { "data-focus": "1" }, clock(Math.ceil(focusLeft() / 1000)))),
-    h("button.nav", { onclick: palette }, ico("search"), "Axtar", h("kbd", {}, "Ctrl K")), h("button.nav", { onclick: wardrobe }, ico("palette"), "Otaq və geyim"), h("button.nav", { onclick: settings }, ico("settings"), "Ayarlar")].filter(Boolean));
+    h("button.nav", { onclick: palette }, ico("search"), "Axtar", h("kbd", {}, "Ctrl K")), h("button.nav", { onclick: wardrobe }, ico("palette"), "Otaq və geyim"), h("button.nav", { onclick: () => go("updates"), "aria-current": view === "updates" ? "page" : null }, ico("download"), "Yeniliklər", hasUpdate() && h("span.fresh", {}, upd.up.version)), h("button.nav", { onclick: settings }, ico("settings"), "Ayarlar")].filter(Boolean));
 }
