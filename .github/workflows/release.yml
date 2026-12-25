@@ -29,11 +29,12 @@ jobs:
           $root = "dist/Miyo-win32-x64"
           Copy-Item -Recurse extension "$root/extension"
           Copy-Item dist/Miyo.mcpb, README.md "$root/"
+          Copy-Item app/icons/icon.ico "$root/resources/miyo.ico"
           Compress-Archive -Path $root -DestinationPath Miyo-win.zip
           # Kiçik paket: mühərrik (Electron) dəyişməyəndə yalnız bunlar yenilənir.
           $small = "small/Miyo-win32-x64"
           New-Item -ItemType Directory "$small/resources" | Out-Null
-          Copy-Item "$root/resources/app.asar" "$small/resources/"
+          Copy-Item "$root/resources/app.asar", "$root/resources/miyo.ico" "$small/resources/"
           Copy-Item -Recurse extension "$small/extension"
           Copy-Item dist/Miyo.mcpb, README.md "$small/"
           $e = (Get-Content app/node_modules/electron/package.json | ConvertFrom-Json).version

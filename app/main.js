@@ -17,6 +17,9 @@ const { takeShot } = require("./lib/shot.js");
 // Gün sahələri gün/ay/il ardıcıllığı ilə görünsün.
 app.commandLine.appendSwitch("lang", "en-GB");
 const WIN = process.platform === "win32";
+// Kiçik yeniləmə Miyo.exe-ni dəyişmir, ona görə ikon ayrıca faylda da gəlir.
+const catIcon = path.join(process.resourcesPath || "", "miyo.ico"), linkIcon = () => (fs.existsSync(catIcon) ? catIcon : process.execPath);
+const deskLink = () => path.join(app.getPath("desktop"), "Miyo.lnk");
 const icon = path.join(__dirname, "icons", WIN ? "icon.ico" : "128.png");
 let win, tray, state, quitting = false, balloonItem = null, updater = null, pet = null, fullBounds = null, clips = [], clipTimer = null, clipTurn = 0, lastClip = "", secret = "";
 
@@ -203,7 +206,7 @@ const handlers = {
   "claude-access": claudeAccess, "claude-install": claudeInstall,
   "helper-folder": () => shell.openPath(helperDir()),
   "backup-folder": () => { fs.mkdirSync(data.backups(), { recursive: true }); return shell.openPath(data.backups()); },
-  shortcut: () => WIN && shell.writeShortcutLink(path.join(app.getPath("desktop"), "Miyo.lnk"), { target: process.execPath, description: "Miyo", icon: process.execPath, iconIndex: 0 }),
+  shortcut: () => WIN && shell.writeShortcutLink(deskLink(), { target: process.execPath, description: "Miyo", icon: linkIcon(), iconIndex: 0 }),
   startup: (on) => app.setLoginItemSettings({ openAtLogin: on }),
   "store-files": async (list) => { const out = []; for (const f of Array.isArray(list) ? list.slice(0, 200) : []) try { out.push(await data.storeFile(f)); } catch (e) { out.push({ error: e.code ? "Fayl oxunmadı." : e.message }); } return out; },
   "pick-files": async () => { const r = await dialog.showOpenDialog(win, { title: "Fayl seç", properties: ["openFile", "multiSelections"] }); return r.canceled ? [] : handlers["store-files"](r.filePaths.map((p) => ({ path: p }))); },
@@ -270,6 +273,11 @@ takeOver(app).then((mine) => {
       webPreferences: { preload: path.join(__dirname, "preload.js"), backgroundThrottling: false },
     });
     win.removeMenu();
+    if (WIN && app.isPackaged && fs.existsSync(catIcon)) {
+      win.setAppDetails({ appId: "codekharye.Miyo", appIconPath: catIcon, appIconIndex: 0, relaunchCommand: `"${process.execPath}"`, relaunchDisplayName: "Miyo" });
+      // Masaüstündəki öz qısayolumuz köhnə ikonla qalıbsa, düzəlir. Başqa qısayollara toxunulmur.
+      try { const l = shell.readShortcutLink(deskLink()); if (l.target.toLowerCase() === process.execPath.toLowerCase() && l.icon !== catIcon) shell.writeShortcutLink(deskLink(), "update", { target: l.target, icon: catIcon, iconIndex: 0 }); } catch {}
+    }
     win.loadFile(path.join("ui", "index.html"));
     win.webContents.setWindowOpenHandler(({ url }) => { if (isWeb(url)) shell.openExternal(url); return { action: "deny" }; });
     // Səhifəyə atılan link appı əvəz etməsin.

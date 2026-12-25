@@ -91,7 +91,8 @@ function createPet({ settings, plans, save, keep, actions, onError }) {
     const c = conf(), d = screen.getPrimaryDisplay().workArea;
     area = d; edge = c.edge === "top" ? "top" : "bottom"; x = d.x + d.width * (Number.isFinite(c.x) ? c.x : 0.72); clampX(); open = big = false; mode = "sit"; until = Date.now() + 3000;
     win = new BrowserWindow({ ...SMALL, x: Math.round(x - SMALL.width / 2), y: edge === "top" ? d.y : d.y + d.height - SMALL.height, frame: false, transparent: true, backgroundColor: "#00000000", hasShadow: false, resizable: false, maximizable: false, minimizable: false, fullscreenable: false, skipTaskbar: true, focusable: false, alwaysOnTop: true, show: false, title: "Miyo pişiyi", webPreferences: { preload: path.join(__dirname, "..", "pet-preload.js"), backgroundThrottling: false } });
-    win.setAlwaysOnTop(true, "floating");
+    // Aşağı səviyyələri Windows tapşırıq panelinin altına qoyur, onda pişik başqa pəncərələrin arxasında da qala bilir.
+    win.setAlwaysOnTop(true, "screen-saver");
     win.on("blur", () => setOpen(false));
     win.webContents.on("will-navigate", (e) => e.preventDefault());
     win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
