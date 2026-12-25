@@ -1,5 +1,5 @@
 [
-  {"version": "0.9.2", "date": "2026-12-25", "title": "Miyo həmişə üstdə", "items": ["Ekrandakı Miyo başqa pəncərələrin arxasında qalmır", "Masaüstü və tapşırıq panelində pişik ikonu"]},
+  {"version": "0.9.2", "date": "2026-12-25", "title": "Miyo həmişə üstdə", "items": ["Ekrandakı Miyo başqa pəncərələrin arxasında qalmır", "Masaüstü və tapşırıq panelində pişik ikonu", "Miyo eyni anda iki yerdən yazanda heç nə itmir"]},
   {"version": "0.9.1", "date": "2026-12-25", "title": "Yeniləmə ilişmir", "items": ["Yeni versiya yoxlaması daha GitHub-ın saatlıq sorğu limitinə düşmür"]},
   {"version": "0.9.0", "date": "2026-12-25", "title": "Miyo ekranında gəzir", "items": ["Miyo ekranın kənarında gəzir: sol klik edəndə qutusunu uzadır, Ctrl+V və ya sürüşdürmə ilə şəkil, fayl, link və mətn saxlayırsan", "Sağ klik menyusu, iki kliklə açılma, tutub yuxarı və ya aşağı qoymaq", "Planlar indi Qovluqlardır: bir ideyanın faylları, şəkilləri, linkləri və notları bir masada", "Qovluq içində qovluq, sağ klik menyuları, görüləcəklər siyahısı", "Fayllar bölməsi", "X basanda Miyo bağlanmır, arxada işləyir. Ayarlardan dəyişə bilərsən"]},
   { "version": "0.8.1", "date": "2026-12-25", "title": "Köhnə versiya mane olmur", "items": ["Arxa planda köhnə Miyo qalıbsa, yenisi onu özü bağlayıb açılır"] },
