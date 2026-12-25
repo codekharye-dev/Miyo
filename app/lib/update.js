@@ -58,9 +58,9 @@ async function download(get, up, dir, signal, onProgress) {
 function unpack(file, dir) {
   const to = path.join(dir, "yeni"), tar = process.platform === "win32" ? path.join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe") : "unzip";
   fs.mkdirSync(to, { recursive: true });
-  return new Promise((ok, no) => execFile(tar, process.platform === "win32" ? ["-xf", file, "-C", to] : ["-q", file, "-d", to], { windowsHide: true }, (e) => {
+  return new Promise((ok, no) => execFile(tar, process.platform === "win32" ? ["-xf", file, "-C", to] : ["-q", file, "-d", to], { windowsHide: true, maxBuffer: 1 << 26 }, (e, _out, err) => {
     const root = path.join(to, ROOT);
-    if (e || !fs.existsSync(path.join(root, "resources", "app.asar"))) return no(new Error("Paket açılmadı. Yenidən yoxla."));
+    if (e || !fs.existsSync(path.join(root, "resources", "app.asar"))) return no(new Error(`Paket açılmadı. Yenidən yoxla. ${String(err || e?.message || "").trim().slice(-160)}`.trim()));
     fs.rmSync(file, { force: true });
     ok(root);
   }));
