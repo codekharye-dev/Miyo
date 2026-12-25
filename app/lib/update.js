@@ -71,33 +71,38 @@ function writable(dir) {
 }
 
 // Miyo işlədiyi müddətdə öz fayllarını dəyişə bilmir. Bu skript onun bağlanmasını gözləyir, köhnəni kənara qoyur, yenini yazır.
+// Konsolsuz prosesdə "|" ilə birləşdirilən əmrlər asılı qalır, ona görə nəticələr fayla yazılır.
 // Yazı alınmasa, köhnə geri qaytarılır. Bütün yollar mühit dəyişəni ilə verilir ki, addakı hərflər skripti pozmasın.
 const SWAP = `@echo off
 setlocal DisableDelayedExpansion
+set SYS=%SystemRoot%\\System32
 set TRY=0
 echo basladi %MIYO_PID%>gedis.txt
 :wait
-tasklist /FI "PID eq %MIYO_PID%" /NH 2>nul | find " %MIYO_PID% " >nul
+"%SYS%\\tasklist.exe" /FI "PID eq %MIYO_PID%" /NH >pid.txt 2>nul <nul
+"%SYS%\\findstr.exe" /C:" %MIYO_PID% " pid.txt >nul 2>nul
 if errorlevel 1 goto closed
 set /a TRY+=1
 if %TRY% GEQ 60 goto fail
-ping -n 2 127.0.0.1 >nul
+echo gozle %TRY%>>gedis.txt
+"%SYS%\\ping.exe" -n 2 127.0.0.1 >nul <nul
 goto wait
 :closed
+echo baglandi>>gedis.txt
 if "%MIYO_FULL%"=="1" goto backupall
-robocopy "%MIYO_APP%\\resources" "%MIYO_DIR%\\kohne\\resources" app.asar /R:20 /W:1 /NP /NFL /NDL >>gedis.txt 2>&1
+"%SYS%\\robocopy.exe" "%MIYO_APP%\\resources" "%MIYO_DIR%\\kohne\\resources" app.asar /R:20 /W:1 /NP /NFL /NDL >>gedis.txt 2>&1 <nul
 if errorlevel 8 goto fail
 goto copy
 :backupall
-robocopy "%MIYO_APP%" "%MIYO_DIR%\\kohne" /E /R:20 /W:1 /NP /NFL /NDL >>gedis.txt 2>&1
+"%SYS%\\robocopy.exe" "%MIYO_APP%" "%MIYO_DIR%\\kohne" /E /R:20 /W:1 /NP /NFL /NDL >>gedis.txt 2>&1 <nul
 if errorlevel 8 goto fail
 :copy
-robocopy "%MIYO_NEW%" "%MIYO_APP%" /E /IS /IT /R:20 /W:1 /NP /NFL /NDL >>gedis.txt 2>&1
+"%SYS%\\robocopy.exe" "%MIYO_NEW%" "%MIYO_APP%" /E /IS /IT /R:20 /W:1 /NP /NFL /NDL >>gedis.txt 2>&1 <nul
 if errorlevel 8 goto undo
 echo ok>"%MIYO_DIR%\\netice"
 goto open
 :undo
-robocopy "%MIYO_DIR%\\kohne" "%MIYO_APP%" /E /IS /IT /R:20 /W:1 /NP /NFL /NDL >>gedis.txt 2>&1
+"%SYS%\\robocopy.exe" "%MIYO_DIR%\\kohne" "%MIYO_APP%" /E /IS /IT /R:20 /W:1 /NP /NFL /NDL >>gedis.txt 2>&1 <nul
 :fail
 echo fail>"%MIYO_DIR%\\netice"
 :open
