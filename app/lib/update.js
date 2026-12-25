@@ -107,7 +107,7 @@ goto open
 echo fail>"%MIYO_DIR%\\netice"
 :open
 echo acilir>>gedis.txt
-start "" "%MIYO_APP%\\Miyo.exe"
+start "" /D "%MIYO_APP%" "%MIYO_APP%\\Miyo.exe"
 `.replace(/\n/g, "\r\n");
 function swap({ dir, root, app, full, pid }) {
   fs.writeFileSync(path.join(dir, "deyis.cmd"), SWAP);
