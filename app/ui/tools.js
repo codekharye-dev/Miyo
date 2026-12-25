@@ -26,7 +26,7 @@ setInterval(() => {
   if (!focus.end || focusLeft() > 0) return;
   const min = Math.round(focus.total / 6e4), plan = !focus.rest && planOf(focus.planId);
   if (plan) { plan.focus = (plan.focus || 0) + min; persist(); }
-  native.notify(focus.rest ? "Fasilə bitdi" : `${min} dəqiqə fokus bitdi`, focus.rest ? "Davam edək?" : plan ? `"${plan.name}" planına yazıldı. İndi 5 dəqiqə fasilə ver.` : "İndi 5 dəqiqə fasilə ver.");
+  native.notify(focus.rest ? "Fasilə bitdi" : `${min} dəqiqə fokus bitdi`, focus.rest ? "Davam edək?" : plan ? `"${plan.name}" qovluğuna yazıldı. İndi 5 dəqiqə fasilə ver.` : "İndi 5 dəqiqə fasilə ver.");
   toast(focus.rest ? "Fasilə bitdi" : `${min} dəqiqə fokus bitdi`);
   Object.assign(focus, { end: 0, left: 0, total: 0 });
   if (!typing()) render(); else drawSide();
@@ -66,8 +66,8 @@ function pageList(text, count) {
 const keepIn = { calc: { v: "", past: [] }, img: { list: [], max: 1600, type: "image/jpeg", q: 80 }, pdf: { list: [], fit: true }, text: { v: "", back: [] }, pass: { n: 18, up: true, num: true, sym: true }, pick: { v: "" }, color: "#C9955C", dev: { v: "" }, wifi: false, cash: { n: "100", a: "USD", b: "AZN" } };
 
 const TOOLS = [
-  { id: "focus", name: "Fokus", icon: "timer", hint: "Taymer qur, vaxt plana yazılsın", page() {
-    const plan = h("select", { "aria-label": "Hansı plan üçün", onchange: (e) => { focus.planId = e.target.value || null; } }, new Option("Plansız", ""), state.plans.filter((p) => !p.done).map((p) => new Option(p.name, p.id)));
+  { id: "focus", name: "Fokus", icon: "timer", hint: "Taymer qur, vaxt qovluğa yazılsın", page() {
+    const plan = h("select", { "aria-label": "Hansı qovluq üçün", onchange: (e) => { focus.planId = e.target.value || null; } }, new Option("Qovluqsuz", ""), state.plans.filter((p) => !p.done).map((p) => new Option(p.name, p.id)));
     plan.value = planOf(focus.planId) ? focus.planId : "";
     const own = h("input", { type: "number", min: "1", max: "240", placeholder: "dəq", "aria-label": "Öz dəqiqən", style: "width:86px" });
     const cat = h("div.sinkcat", { style: `--up:${focus.total ? 1 - focusLeft() / focus.total : 0}` }); cat.innerHTML = catSvg(state.settings.wear);

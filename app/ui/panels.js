@@ -12,7 +12,7 @@ function openItem(id, panel) {
   const plans = h("select", { onchange: (e) => {
     if (e.target.value !== "new") { cur().planId = e.target.value || null; if (cur().type === "inbox" && cur().planId) cur().type = "link"; else if (cur().type === "link" && !cur().planId) cur().type = "inbox"; return redo(); }
     askPlan((pid) => { cur().planId = pid; if (cur().type === "inbox") cur().type = "link"; redo(); });
-  } }, new Option("Planda deyil", ""), state.plans.filter((p) => !p.done || p.id === i.planId).map((p) => new Option(p.name, p.id)), new Option("+ Yeni plan", "new"));
+  } }, new Option("Qovluqda deyil", ""), state.plans.filter((p) => !p.done || p.id === i.planId).map((p) => new Option(pathOf(p), p.id)), new Option("+ Yeni qovluq", "new"));
   plans.value = i.planId || "";
   const at = (days, hour) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hour, 0, 0, 0); return d.getTime(); };
   const remind = (t) => { cur().remindAt = t; redo(); };
@@ -24,9 +24,9 @@ function openItem(id, panel) {
     h("label", {}, "Başlıq", h("input", { value: i.title, onchange: (e) => set("title", e.target.value.trim()) })),
     !note && h("label", {}, "Niyə saxlayıram?", h("textarea", { oninput: (e) => { cur().note = e.target.value; persist(); }, onchange: () => render(), placeholder: "Bununla nə edəcəyəm?" }, i.note)),
     !note && h("div", {}, btn("Metodla geniş yaz", "notebook-pen", () => pickMethod((m) => { const x = cur(); newNote(m, { title: x.title, planId: x.planId, url: x.url, icon: x.icon, linkTitle: x.linkTitle || (x.url ? x.title : ""), links: structuredClone(x.links), body: seed(m, x.note) }); }))),
-    !note && h("div.field", {}, "Harada", h("div.seg", {}, [["inbox", "Gələnlər"], ["idea", "İdeya"], ["video", "Video"], ["pin", "Daimi"]].map(([t, n]) =>
+    !note && i.type !== "file" && h("div.field", {}, "Harada", h("div.seg", {}, [["inbox", "Gələnlər"], ["idea", "İdeya"], ["video", "Video"], ["pin", "Daimi"]].map(([t, n]) =>
       h("button", { type: "button", "aria-pressed": String(i.type === t || (t === "inbox" && i.type === "link" && !i.planId)), onclick: () => { const x = cur(); x.type = t; if (t === "inbox" || t === "pin") x.planId = null; redo(); } }, n)))),
-    h("label", {}, "Plan", plans),
+    h("label", {}, "Qovluq", plans),
     h("div.field", {}, "Xatırlat", h("div.row.wrap", {}, new Date().getHours() < 19 && btn("Bu axşam", null, () => remind(at(0, 20))), btn("Sabah", null, () => remind(at(1, 10))), btn("Həftəyə", null, () => remind(at(7, 10))), i.remindAt && btn("Ləğv et", null, () => remind(null))), when),
     h("div.field", {}, "Linklər",
       h("div", {}, allLinks(i).map((l) => h("div.row", {}, fav(l), h("button.cut.grow", { title: l.url, onclick: () => native.open([l.url]) }, label(l)), iconBtn("Telefonda aç (QR)", "qr-code", () => toPhone(l.url, label(l))), iconBtn("Linki çıxar", "x", () => { const x = cur(); if (l.main) x.url = ""; else x.links = x.links.filter((y) => y.url !== l.url); redo(); })))),
@@ -41,7 +41,7 @@ function drawBulk() {
   $("bulk").hidden = !ids.length;
   if (!ids.length) return;
   $("bulk").replaceChildren(h("strong", { style: "margin-right:8px" }, `${ids.length} seçildi`),
-    h("button", { onclick: () => pickPlan((pid) => moveTo(ids, null, pid)) }, ico("package"), "Plana"),
+    h("button", { onclick: () => pickPlan((pid) => moveTo(ids, null, pid)) }, ico("folder"), "Qovluğa"),
     h("button", { onclick: () => joinIdea(ids) }, ico("lightbulb"), ids.length > 1 ? "Bir ideyaya" : "İdeyaya"),
     h("button", { onclick: () => moveTo(ids, "video") }, ico("play"), "Video"), h("button", { onclick: () => moveTo(ids, "pin") }, ico("pin"), "Daimi"),
     h("button", { onclick: () => removeItems(ids) }, ico("trash-2"), "Sil"), h("button", { "aria-label": "Seçimi ləğv et", onclick: () => { picked.clear(); render(); } }, ico("x")));
@@ -79,11 +79,11 @@ function askText(title, hint, done) {
 function ask(title, body, yes, done) {
   const close = modal("", h("h2", {}, title), h("p.soft", { style: "margin:8px 0 20px" }, body), h("div.row", { style: "justify-content:flex-end" }, btn("Ləğv et", null, () => close()), btn(yes, null, () => { close(); done(); }, "go")));
 }
-const askPlan = (done) => askText("Yeni plan", "Məsələn: AI ilə video montaj", (name) => { const p = newPlan(name); state.plans.unshift(p); commit(); done(p.id); });
+const askPlan = (done, parent) => askText("Yeni qovluq", "Məsələn: AI ilə video montaj", (name) => { const p = newPlan(name); if (parent) p.parent = parent; state.plans.unshift(p); commit(); done(p.id); });
 function pickPlan(done) {
   const plans = state.plans.filter((p) => !p.done);
   if (!plans.length) return askPlan(done);
-  const close = modal("", h("h2", { style: "margin-bottom:14px" }, "Hansı qutuya?"), h("div", { style: "display:grid;gap:8px" }, plans.map((p) => btn(p.name, "package", () => { close(); done(p.id); })), btn("Yeni plan", "plus", () => { close(); askPlan(done); })));
+  const close = modal("", h("h2", { style: "margin-bottom:14px" }, "Hansı qovluğa?"), h("div", { style: "display:grid;gap:8px" }, plans.map((p) => btn(p.name, "folder", () => { close(); done(p.id); })), btn("Yeni plan", "plus", () => { close(); askPlan(done); })));
 }
 
 // Ayırma: qutudakıları bir-bir, klaviatura ilə yerbəyer etmək.
@@ -94,7 +94,7 @@ function sortInbox() {
     if (!i) { if ($("modal").open) $("modal").close(); render(); if (total) { hop(); toast("Qutu yerbəyerdir."); } return; }
     const note = h("input", { placeholder: "Niyə saxlayıram? (istəsən yaz)", value: i.note, "aria-label": "Qeyd" });
     const put = (type, planId) => { i.note = note.value.trim(); if (type) moveTo([i.id], type); else if (planId) moveTo([i.id], null, planId); queue.shift(); next(); };
-    const acts = [["İdeya", "lightbulb", () => put("idea")], ["Plana", "package", () => { i.note = note.value.trim(); pickPlan((pid) => put(null, pid)); }], ["Video", "play", () => put("video")], ["Daimi", "pin", () => put("pin")], ["Sonraya", "clock", () => put()], ["Sil", "trash-2", () => { removeItems([i.id]); queue.shift(); next(); }]];
+    const acts = [["İdeya", "lightbulb", () => put("idea")], ["Qovluğa", "folder", () => { i.note = note.value.trim(); pickPlan((pid) => put(null, pid)); }], ["Video", "play", () => put("video")], ["Daimi", "pin", () => put("pin")], ["Sonraya", "clock", () => put()], ["Sil", "trash-2", () => { removeItems([i.id]); queue.shift(); next(); }]];
     modal("", h("div.sort", {}, h("div.row", {}, h("h2.grow", {}, "Bu hara getsin?"), h("span.soft", {}, `${total - queue.length + 1}/${total}`), iconBtn("Bağla", "x", () => { $("modal").close(); render(); })),
       h("div.what", {}, h("div.row", { style: "margin-bottom:8px" }, fav(i), h("span.soft.cut.grow", {}, hostOf(i.url)), i.url && iconBtn("Brauzerdə bax", "external-link", () => openLinks([i]))), h("strong", {}, label(i))), note,
       h("div.keys", {}, acts.map(([n, ic, fn], k) => { const b = btn(n, ic, fn); b.append(h("kbd", {}, k + 1)); return b; }))));
@@ -110,13 +110,13 @@ function palette(only) {
   loadRates().then(() => draw());
   const mine = sortedSnips().map((x) => ({ n: x.title, q: `${x.title} ${x.tag} ${x.text} mətn`, k: x.tag || "Mətn", el: () => ico("quote"), run: () => useSnip(x) }));
   const all = texts ? mine : [
-    ...[["Ev", "house", "home"], ["Gələnlər", "inbox", "inbox"], ["İdeyalar", "lightbulb", "ideas"], ["Planlar", "package", "plans"], ["Təqvim", "calendar-days", "calendar"], ["Notlar", "notebook-pen", "notes"], ["Hazır mətnlər", "quote", "snips"], ["Yeniliklər", "download", "updates"], ["Videolar", "play", "videos"], ["Alətlər", "wrench", "tools"], ["Tab tarixçəsi", "history", "tabs"], ...(state.settings.github ? [["GitHub", "github", "github"]] : [])].map(([n, ic, v]) => ({ n, q: n, k: "Bölmə", el: () => ico(ic), run: () => go(v) })),
-    { n: "Yeni plan", q: "yeni plan", k: "Əməliyyat", el: () => ico("plus"), run: () => askPlan((id) => go("plans", id)) }, { n: "Gələnləri ayır", q: "gələnləri ayır", k: "Əməliyyat", el: () => ico("layers"), run: sortInbox }, { n: "Ayarlar", q: "ayarlar tema", k: "Əməliyyat", el: () => ico("settings"), run: settings },
+    ...[["Ev", "house", "home"], ["Gələnlər", "inbox", "inbox"], ["İdeyalar", "lightbulb", "ideas"], ["Qovluqlar", "folder", "plans"], ["Fayllar", "paperclip", "files"], ["Təqvim", "calendar-days", "calendar"], ["Notlar", "notebook-pen", "notes"], ["Hazır mətnlər", "quote", "snips"], ["Yeniliklər", "download", "updates"], ["Videolar", "play", "videos"], ["Alətlər", "wrench", "tools"], ["Tab tarixçəsi", "history", "tabs"], ...(state.settings.github ? [["GitHub", "github", "github"]] : [])].map(([n, ic, v]) => ({ n, q: n, k: "Bölmə", el: () => ico(ic), run: () => go(v) })),
+    { n: "Yeni qovluq", q: "yeni qovluq plan", k: "Əməliyyat", el: () => ico("plus"), run: () => askPlan((id) => go("plans", id)) }, { n: "Gələnləri ayır", q: "gələnləri ayır", k: "Əməliyyat", el: () => ico("layers"), run: sortInbox }, { n: "Ayarlar", q: "ayarlar tema", k: "Əməliyyat", el: () => ico("settings"), run: settings },
     { n: "Ekran şəkli çək", q: "ekran şəkli çək screenshot", k: "Ctrl Alt X", el: () => ico("camera"), run: () => native.shot() }, { n: "Təqvimə yaz", q: "təqvimə yaz hadisə imtahan dərs", k: "Əməliyyat", el: () => ico("calendar-days"), run: () => eventDialog(null, dayKey()) },
     ...mine, ...state.events.filter((e) => !e.done).map((e) => ({ n: e.title, q: `${e.title} ${e.place} ${e.note} təqvim`, k: Cal.KINDS[e.kind].name, el: () => ico("calendar-days"), run: () => eventDialog(e, Cal.next(e, dayKey(), base()) || e.date) })),
     ...shownTools().map((t) => ({ n: t.name, q: `${t.name} ${t.hint} alət`, k: "Alət", el: () => ico(t.icon), run: () => openTool(t.id) })),
     ...METHODS.map((m) => ({ n: `Yeni not: ${m.name}`, q: `yeni not ${m.name} ${m.tag}`, k: "Metod", el: () => ico(m.icon), run: () => newNote(m.id) })),
-    ...state.plans.map((p) => ({ n: p.name, q: [p.name, p.goal, ...p.steps.map((s) => s.text)].join(" "), k: p.done ? "Bitmiş plan" : "Plan", el: () => ico("package"), run: () => go("plans", p.id) })),
+    ...state.plans.map((p) => ({ n: p.name, q: [p.name, p.goal, ...p.steps.map((s) => s.text)].join(" "), k: p.done ? "Arxivdə" : "Qovluq", el: () => ico("folder"), run: () => go("plans", p.id) })),
     ...state.items.map((i) => ({ n: label(i), q: [i.title, i.note, i.type === "note" ? plain(i.method, fix(i.method, i.body)) : "", ...allLinks(i).flatMap((l) => [l.url, l.title])].join(" "), k: i.done ? "Bitmiş" : NAMES[i.type], el: () => mark(i), run: () => openItem(i.id) })),
     ...(state.settings.github && gh?.repos || []).map((r) => ({ n: r.name, q: `${r.name} ${r.about} github repo`, k: "Repo", el: () => ico("github"), run: () => native.open([r.url]) })),
   ];
@@ -144,8 +144,9 @@ function palette(only) {
 // Notlardakı şəkil və səslər də nüsxənin içinə yazılır.
 async function saveBackup() {
   flush();
-  const files = await native.packFiles([...filesIn(state.items)]);
-  const url = URL.createObjectURL(new Blob([JSON.stringify({ items: state.items, plans: state.plans, events: state.events, snips: state.snips, files })], { type: "application/json" }));
+  const files = await native.packFiles([...filesIn(state.items)]), all = ofType("file"), store = await native.packStore(all.map(({ store, name, size }) => ({ store, name, size }))), left = all.length - Object.keys(store).length;
+  if (left > 0) toast(`${left} fayl nüsxəyə sığmadı. Nüsxəyə cəmi 60 MB-a qədər fayl düşür.`);
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ items: state.items, plans: state.plans, events: state.events, snips: state.snips, files, store })], { type: "application/json" }));
   h("a", { href: url, download: "miyo-ehtiyat.json" }).click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
@@ -157,7 +158,7 @@ function readBackup() {
       const from = Array.isArray(d) ? migrate(d) : { items: d.items.map(cleanItem), plans: d.plans.map(cleanPlan), events: (d.events || []).map(Cal.cleanEvent), snips: (d.snips || []).map(Cal.cleanSnip) };
       const fresh = (list, have) => list.filter((x) => !have.some((y) => y.id === x.id));
       const items = fresh(from.items, state.items);
-      await native.unpackFiles(d.files);
+      await native.unpackStore(d.store); await native.unpackFiles(d.files);
       $("modal").close();
       change(`${items.length} qeyd bərpa olundu`, () => { state.items.push(...items); state.plans.push(...fresh(from.plans, state.plans)); state.events.push(...fresh(from.events || [], state.events)); state.snips.push(...fresh(from.snips || [], state.snips)); });
     } catch { toast("Bu fayl Miyo-nun ehtiyat nüsxəsi deyil."); }
@@ -187,11 +188,11 @@ async function settings() {
         h("p.soft.small", {}, "Açıq repolar üçün ad kifayətdir. Şəxsi repoları da görmək üçün GitHub-da yalnız oxuma icazəli (Metadata: read) fine-grained açar yarat. Açar bu kompüterdə şifrələnib saxlanılır."),
         h("div.row.wrap", {}, h("button.btn.go", {}, "Qoş"), btn("Açar yarat", "external-link", () => native.open(["https://github.com/settings/personal-access-tokens/new"])), info.hasToken && btn("Açarı sil", "trash-2", async () => { await native.setToken(""); gh = null; settings(); loadGithub(true); })))),
     h("div.set", {}, h("h2", {}, "Brauzer köməkçisi"), h("p.soft", {}, state.helperSeen ? `Qoşulub, son əlaqə ${ago(state.helperSeen)}.` : "Hələ qoşulmayıb."), check("Açıq tabların siyahısını itməsin deyə yadda saxla", s.history, (on) => { s.history = on; save(); if (!on) native.clearHistory(); }), h("div", {}, btn("Köməkçi qovluğunu aç", "folder-open", native.helperFolder))),
-    h("div.set", {}, h("h2", {}, "Claude"), h("p.soft", {}, "Claude masaüstü appında \"bunu Miyo-ya not al\" de: not yazır, link saxlayır, plan qurur, qeydlərində axtarır. Heç nə silə bilmir."),
+    h("div.set", {}, h("h2", {}, "Claude"), h("p.soft", {}, "Claude masaüstü appında \"bunu Miyo-ya not al\" de: not yazır, link saxlayır, qovluq qurur, qeydlərində axtarır. Heç nə silə bilmir."),
       check("Claude Miyo-ya yaza və qeydlərimi oxuya bilsin", info.claude, async (on) => { await native.claudeAccess(on); settings(); }),
       info.claude && h("p.soft.small", {}, "Claude-un oxuduğu qeyd söhbətinə düşür. Miyo həmin vaxt açıq olmalıdır."),
       info.claude && h("div", {}, btn("Claude-a əlavə et", "puzzle", async () => { const r = await native.claudeInstall(); toast(r === "missing" ? "Miyo.mcpb faylı tapılmadı. Zipi yenidən çıxar." : r ? "Açılan qovluqdakı Miyo.mcpb faylını Claude-un Extensions ayarına sürüşdür." : "Claude açılır, Install bas."); }))),
-    h("div.set", {}, h("h2", {}, "Kompüter"), check("Kompüter açılanda Miyo da başlasın", info.startup, native.startup), info.win && h("div", {}, btn("Masaüstünə qısayol qoy", "monitor-down", async () => toast(await native.shortcut() ? "Qısayol masaüstündədir" : "Qısayol yaradıla bilmədi")))),
+    h("div.set", {}, h("h2", {}, "Kompüter"), check("Miyo ekranımda gəzsin", s.pet?.on, (on) => { s.pet.on = on; persist(); native.petOn(on); }), check("X basanda bağlanmasın, arxada işləsin", s.tray !== false, (on) => { s.tray = on; persist(); }), check("Kompüter açılanda Miyo da başlasın", info.startup, native.startup), info.win && h("div", {}, btn("Masaüstünə qısayol qoy", "monitor-down", async () => toast(await native.shortcut() ? "Qısayol masaüstündədir" : "Qısayol yaradıla bilmədi")))),
     h("div.set", {}, h("h2", {}, "Məlumatların"), h("p.soft", {}, "Hər şey yalnız bu kompüterdədir. Miyo gündə bir dəfə özü ehtiyat nüsxə çıxarır."), h("div.row.wrap", {}, btn("Nüsxə yüklə", "download", saveBackup), btn("Nüsxədən bərpa et", "upload", readBackup), btn("Avtomatik nüsxələr", "folder-open", native.backupFolder)), h("div.row", {}, h("span.soft.small.grow", {}, `Miyo ${info.version}`), btn("Yeniliklər", "download", () => { $("modal").close(); go("updates"); }))));
 }
 
@@ -200,7 +201,7 @@ function welcome() {
   const end = () => { s.welcomed = true; persist(); $("modal").close(); render(); $("capture")?.focus(); };
   const user = h("input", { placeholder: "GitHub istifadəçi adın", "aria-label": "GitHub istifadəçi adı", spellcheck: "false" });
   modal("", h("div", { style: "display:grid;gap:16px" }, h("img", { src: "miyo.svg", alt: "", width: 92 }), h("h1", {}, "Miyo-ya xoş gəldin"),
-    h("p", {}, "Tabları açıq saxlamağa ehtiyac yoxdur. Link, ideya, plan və videolar burada qalır, sən brauzeri rahat bağlayırsan."),
+    h("p", {}, "Tabları açıq saxlamağa ehtiyac yoxdur. Link, ideya, fayl və videolar burada qalır, sən brauzeri rahat bağlayırsan."),
     h("div", {}, h("strong", {}, "GitHub istifadə edirsən?"), h("p.soft", {}, "Edirsənsə, profilin və repoların Miyo-da ayrıca bölmə olur. Sonra ayarlardan da qoşa bilərsən.")),
     h("form.row", { onsubmit: (e) => { e.preventDefault(); const v = user.value.trim(); if (!v) return user.focus(); s.github = true; s.githubUser = v; end(); loadGithub(true); } }, user, h("button.btn.go", {}, "Qoş")),
     h("div", {}, btn("GitHub-sız davam et", null, end))));

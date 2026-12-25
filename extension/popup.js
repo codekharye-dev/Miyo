@@ -18,7 +18,7 @@ function draw() {
   }));
 }
 function drawDest() {
-  $("dest").replaceChildren(...[["inbox", "Gələnlər"], ["idea", "İdeya"], ["plan", "Plan"], ["video", "Video"], ["pin", "Daimi"]].map(([v, n]) => {
+  $("dest").replaceChildren(...[["inbox", "Gələnlər"], ["idea", "İdeya"], ["plan", "Qovluq"], ["video", "Video"], ["pin", "Daimi"]].map(([v, n]) => {
     const b = document.createElement("button");
     b.type = "button"; b.textContent = n; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", dest === v);
     b.onclick = () => { dest = v; drawDest(); };
@@ -28,7 +28,7 @@ function drawDest() {
   $("name").hidden = dest !== "plan" || $("plan").value !== "";
 }
 function setPlans(plans, keep) {
-  $("plan").replaceChildren(...plans.map((p) => new Option(p.name, p.id)), new Option("+ Yeni plan", ""));
+  $("plan").replaceChildren(...plans.map((p) => new Option(p.name, p.id)), new Option("+ Yeni qovluq", ""));
   if (keep) $("plan").value = keep;
   drawDest();
 }
@@ -37,7 +37,7 @@ async function save(close) {
   const chosen = tabs.filter((t) => picked.has(t.id));
   if (!chosen.length) return say("Əvvəlcə tab seç.");
   const newPlan = dest === "plan" && !$("plan").value ? $("name").value.trim() : "";
-  if (dest === "plan" && !$("plan").value && !newPlan) { $("name").focus(); return say("Planın adını yaz."); }
+  if (dest === "plan" && !$("plan").value && !newPlan) { $("name").focus(); return say("Qovluğun adını yaz."); }
   try {
     // App cavab verməsə, heç bir tab bağlanmır.
     await send("/items", { items: chosen.map(slim), note: $("note").value, dest: dest === "plan" ? { planId: $("plan").value, newPlan } : { type: dest } });

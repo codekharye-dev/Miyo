@@ -54,7 +54,7 @@ function notePeek(i) {
 function noteCard(i) {
   const m = methodOf(i.method), b = fix(i.method, i.body), name = i.title || nameFrom(i.method, b), words = plain(i.method, b).slice(0, 190);
   return h("button.note", { ...drags(i), class: i.done ? "done" : "", onclick: () => openNote(i.id) }, notePeek(i), h("strong", {}, name || "Adsız not"), words && words !== name && h("p", {}, words),
-    h("div.row", {}, h("span.tag", {}, ico(m.icon), m.name), i.planId && h("span.tag", {}, ico("package"), planOf(i.planId)?.name), i.remindAt && h("span.tag", {}, ico("bell"), stamp(i.remindAt)), h("span.tag", { style: "margin-left:auto" }, ago(i.edited || i.created))));
+    h("div.row", {}, h("span.tag", {}, ico(m.icon), m.name), i.planId && h("span.tag", {}, ico("folder"), planOf(i.planId)?.name), i.remindAt && h("span.tag", {}, ico("bell"), stamp(i.remindAt)), h("span.tag", { style: "margin-left:auto" }, ago(i.edited || i.created))));
 }
 const notesSorted = () => ofType("note").sort((a, b) => (b.edited || b.created) - (a.edited || a.created));
 pages.notes = () => {
@@ -80,10 +80,10 @@ function notePage(i) {
     m.id !== "cornell" && iconBtn("Bu notdan imtahan sualları hazırla", "graduation-cap", () => { const t = toMarkdown(i.method, i.body); if (!plain(i.method, i.body)) return toast("Not hələ boşdur"); makeCards(newNote("cornell", { title: `${label(i)}: imtahan`, planId: i.planId }).id, t); }),
     iconBtn("Markdown kimi kopyala", "copy", () => { native.clipCopy(text()); toast("Not kopyalandı. GitHub, Notion və ya mesaja yapışdır."); }),
     iconBtn("PDF kimi saxla", "printer", async () => { flush(); document.body.classList.add("printing"); try { if (await native.printNote(i.title || "Miyo notu")) toast("PDF saxlanıldı"); } catch { toast("PDF yazılmadı. Fayl başqa proqramda açıqdırsa, bağla."); } document.body.classList.remove("printing"); }),
-    iconBtn("Plan, xatırlatma və linklər", "settings", () => openItem(i.id, true)),
+    iconBtn("Qovluq, xatırlatma və linklər", "settings", () => openItem(i.id, true)),
     iconBtn("Notu sil", "trash-2", () => { const id = i.id; noteOpen = null; removeItems([id]); })),
     h("input.title", { value: i.title, placeholder: `${m.name}: başlıq`, "aria-label": "Notun başlığı", oninput: (e) => { i.title = e.target.value; saved(); }, onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); ed.querySelector("textarea,input:not([type=checkbox])")?.focus(); } } }),
-    (i.planId || (i.url && m.id !== "video") || i.links.length > 0) && h("div.row.wrap.from", {}, i.planId && h("button.tag", { onclick: () => go("plans", i.planId) }, ico("package"), planOf(i.planId)?.name), allLinks(i).filter((_l, n) => n || m.id !== "video").map((l) => h("button.tag", { title: l.url, onclick: () => native.open([l.url]) }, ico("link"), h("span.cut", {}, label(l))))),
+    (i.planId || (i.url && m.id !== "video") || i.links.length > 0) && h("div.row.wrap.from", {}, i.planId && h("button.tag", { onclick: () => go("plans", i.planId) }, ico("folder"), planOf(i.planId)?.name), allLinks(i).filter((_l, n) => n || m.id !== "video").map((l) => h("button.tag", { title: l.url, onclick: () => native.open([l.url]) }, ico("link"), h("span.cut", {}, label(l))))),
     ed];
 }
 let miniOn = false;

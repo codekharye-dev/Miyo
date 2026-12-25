@@ -12,17 +12,19 @@
 
 ## Nə edir
 
-- **Tabları qrup-qrup ayırır.** Brauzerdə `Alt+Shift+S` bas: ikisini bir plana, ikisini bir ideyaya, birini daimi yerə göndər. Saxlanılan tablar bağlanır. Səhifədə mətn seçib sağ klik etsən, mənbəsi ilə birlikdə nota düşür.
+- **Tabları qrup-qrup ayırır.** Brauzerdə `Alt+Shift+S` bas: ikisini bir qovluğa, ikisini bir ideyaya, birini daimi yerə göndər. Saxlanılan tablar bağlanır. Səhifədə mətn seçib sağ klik etsən, mənbəsi ilə birlikdə nota düşür.
 - **Miyo-nun otağı.** Ana səhifədə günün vaxtına görə dəyişən pəncərə, hər gün girdiyin saytların rəfi və bu günün işləri var. Bitirdiyin hər iş həftəyə pəncə izi qoyur və Miyo-ya yeni geyim açır. Dörd otaq rəngi, hərəsinin açıq və tünd görünüşü.
-- **Sürüşdür, yerinə düşsün.** Linki, ideyanı, videonu və ya notu tutub plana, bölməyə və ya "Bu gün" siyahısına at.
-- **Planlar.** Hər plan bir qutudur: linklər, videolar, məqsəd və addımlar. Bütün linklərini bir kliklə açırsan.
+- **Sürüşdür, yerinə düşsün.** Linki, ideyanı, videonu və ya notu tutub qovluğa, bölməyə və ya "Bu gün" siyahısına at.
+- **Miyo ekranında gəzir.** Sol klik edəndə qutusunu uzadır: Ctrl+V bas və ya sürüşdür, şəkil, fayl, link və ya mətn yerinə düşsün. Sağ klik menyu açır, iki klik appı. Tutub ekranın yuxarısına və ya aşağısına qoya bilərsən.
+- **Qovluqlar.** Hər qovluq bir iş masasıdır: bir ideyanın faylları, şəkilləri, linkləri, notları, kiçik kağızları və görüləcək işləri yanaşı durur. İstədiyin yerə çəkirsən, içində qovluq açırsan.
+- **Fayllar.** Miyo-ya atdığın bütün şəkil və sənədlər günlərə görə.
 - **İdeyalar.** Bir fikrə bir neçə link bağlanır. Köhnə ideyaları Miyo özü yada salır.
 - **Videolar.** YouTube linkləri özü növbəyə düşür.
 - **Tab tarixçəsi.** Brauzer bağlansa və ya çöksə, açıq tabların siyahısı qalır və bərpa olunur.
 - **Xatırlatmalar**, `Ctrl+K` axtarışı, hər yerdən `Ctrl+Alt+S` ilə tez saxlama, geri alma, açıq və tünd görünüş, gündəlik ehtiyat nüsxə.
 - **Notlar.** 12 metod: sərbəst, şəkilli izah, Cornell, fikir xəritəsi, video notu, eskiz, siyahı, səsli not, Feynman, 6 sual, vacib və təcili, müqayisə. Hər birinin üç addımlıq şəkilli izahı var.
 - **AI ilə imtahana hazırlıq.** Cornell notunda mühazirədən sual-cavab hazırlayır, boş cavabları doldurur, yazdığın cavabları yoxlayır və zəif yerləri təkrar etdirir. API açarı və ödəniş yoxdur: Miyo sorğunu kopyalayır, sən onu öz Claude, ChatGPT və ya Gemini söhbətinə yapışdırırsan, cavabı kopyalayanda Miyo özü götürür. Kompüterində [Ollama](https://ollama.com) varsa, model birbaşa Miyo-nun içində işləyir.
-- **Claude qoşması (istəyə görə).** Claude masaüstü appında "bunu Miyo-ya not al" deyirsən, o da uyğun metodu seçib notu yazır, link və ideya saxlayır, plan qurur, qeydlərində axtarır. Heç nə silə bilmir. Miyo-da Ayarlar > Claude bölməsində icazə verib **Claude-a əlavə et** bas.
+- **Claude qoşması (istəyə görə).** Claude masaüstü appında "bunu Miyo-ya not al" deyirsən, o da uyğun metodu seçib notu yazır, link və ideya saxlayır, qovluq qurur, qeydlərində axtarır. Heç nə silə bilmir. Miyo-da Ayarlar > Claude bölməsində icazə verib **Claude-a əlavə et** bas.
 - **Təqvim.** "Hər cümə axşamı 09:00-10:20 Şəbəkələr" yaz, Miyo günü, saatı və təkrarı özü oxuyur. İmtahana, təhvilə və sınaq müddətinin bitməsinə neçə gün qaldığını göstərir, vaxtında xəbər verir. Üst və alt həftəni tanıyan dərs cədvəli var, hamısı bir faylla telefonun təqviminə köçür.
 - **Hazır mətnlər.** Promptlar, həştəqlər, məktublar. `{mövzu}` kimi yerləri kopyalayanda soruşur. Başqa proqramda `Ctrl+Alt+V` bas, mətni seç, yapışdır.
 - **Ekran şəkli.** `Ctrl+Alt+X`, sahəni seç, üstündə ox və nömrə çək, kopyala və ya nota qoy.
@@ -34,13 +36,15 @@
 
 ![İmtahan yoxlaması](docs/imtahan.png)
 
+![Ekrandakı Miyo](docs/pisik.png)
+
 | Şəkilli izah | Alətlər |
 |---|---|
 | ![Şəkilli izah](docs/sekilli-izah.png) | ![Alətlər](docs/aletler.png) |
 
-| Plan | Brauzer köməkçisi |
+| Qovluq | Brauzer köməkçisi |
 |---|---|
-| ![Plan səhifəsi](docs/plan.png) | ![Köməkçi](docs/komekci.png) |
+| ![Qovluq masası](docs/plan.png) | ![Köməkçi](docs/komekci.png) |
 
 ## Quraşdırma (Windows)
 

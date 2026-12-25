@@ -27,15 +27,38 @@ async function install() {
 }
 async function open() {
   spawn(path.join(appDir, "Miyo.exe"), [`--remote-debugging-port=${DBG}`], { detached: true, stdio: "ignore" }).unref();
-  const page = await until(async () => (await (await fetch(`http://127.0.0.1:${DBG}/json`)).json()).find((p) => p.type === "page"), 60, "Miyo açılmadı"), ws = new WebSocket(page.webSocketDebuggerUrl);
+  const m = await connect("index.html");
+  await until(() => m.run("!!state && !!document.querySelector('.catch')"), 30, "ev səhifəsi");
+  return m;
+}
+async function connect(file) {
+  const page = await until(async () => (await (await fetch(`http://127.0.0.1:${DBG}/json`)).json()).find((p) => p.type === "page" && p.url.includes(file)), 60, `${file} açılmadı`), ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((r, no) => { ws.onopen = r; ws.onerror = no; });
   let id = 0; const wait = new Map();
   ws.onmessage = (e) => { const m = JSON.parse(e.data); wait.get(m.id)?.(m); };
   const send = (method, params) => new Promise((r) => { wait.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
   const run = async (expression) => { const m = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }); if (m.result?.exceptionDetails) throw new Error(JSON.stringify(m.result.exceptionDetails)); return m.result?.result?.value; };
   const shot = async (n) => { await sleep(700); fs.mkdirSync("shots", { recursive: true }); fs.writeFileSync(`shots/${n}.png`, Buffer.from((await send("Page.captureScreenshot", { format: "png" })).result.data, "base64")); };
-  await until(() => run("!!state && !!document.querySelector('.catch')"), 30, "ev səhifəsi");
   return { run, shot };
+}
+// Ekrandakı pişik: yeri, qutusu, fayl və link saxlaması, sürüklənməsi. Ekranın özü də çəkilir.
+async function pet(m) {
+  const p = await connect("pet.html"), box = () => p.run("[screenX, screenY, innerWidth, innerHeight, screen.availHeight + screen.availTop]"), disk = () => JSON.parse(fs.readFileSync(path.join(data, "data.json")));
+  await until(() => p.run("!!document.querySelector('#cat svg')"), 20, "pişik çəkilmədi");
+  await m.run("state.settings.welcomed = true; if ($('modal').open) $('modal').close(); persist()");
+  let b = await box(); ok(`pişik ekranın altındadır (${b})`, b[2] === 150 && Math.abs(b[1] + b[3] - b[4]) <= 1);
+  await p.run("pet.toggle()"); await sleep(900); b = await box(); ok(`qutusunu uzadır (${b})`, b[2] === 330 && Math.abs(b[1] + b[3] - b[4]) <= 1 && await p.run("!$('ask').hidden"));
+  ok("yazı sahəsi hazırdır", await p.run("document.hasFocus() && document.activeElement.id === 'in'"));
+  const ps = path.join(tmp, "s.ps1"), jpg = path.join(tmp, "s.jpg");
+  fs.writeFileSync(ps, `Add-Type -A System.Windows.Forms,System.Drawing; $b=New-Object Drawing.Bitmap 420,430; [Drawing.Graphics]::FromImage($b).CopyFromScreen(${b[0] - 45},${b[4] - 400},0,0,$b.Size); $b.Save("${jpg}",[Drawing.Imaging.ImageFormat]::Jpeg)`);
+  try { execSync(`powershell -NoProfile -ExecutionPolicy Bypass -File "${ps}"`); console.log(`PET64 ${fs.readFileSync(jpg).toString("base64")}`); } catch (e) { console.log("ekran çəkilmədi", e.message); }
+  await p.run("keep(pet.keepFiles([new File(['salam'], 'ssenari.txt')]))"); ok("fayl saxlanır", disk().items.some((i) => i.type === "file" && fs.readFileSync(path.join(data, "store", i.store, i.name), "utf8") === "salam"));
+  await p.run("busy = false; keep(pet.keepText('https://youtu.be/dQw4w9WgXcQ'))"); ok("link videolara düşür", disk().items.some((i) => i.type === "video"));
+  await p.run("pet.close()"); await sleep(600); ok("qutu yığılır", (await box())[2] === 150);
+  const cur = (x, y) => execSync(`powershell -NoProfile -Command "Add-Type -A System.Windows.Forms; [Windows.Forms.Cursor]::Position = New-Object Drawing.Point ${x},${y}"`);
+  b = await box(); cur(b[0] + 75, b[1] + 90); await p.run(`pet.grab(${b[0] + 75}, ${b[1] + 90})`); cur(b[0] + 10, 160); await sleep(400); await p.run("pet.drop()"); await sleep(900);
+  b = await box(); ok(`sürükləyəndə yuxarı qalxır (${b})`, b[1] <= 1 && disk().settings.pet.edge === "top");
+  await m.run("state.items = state.items.filter((i) => !['file', 'video'].includes(i.type)); persist()");
 }
 async function update(m) {
   await m.run("state.settings.welcomed = true; if ($('modal').open) $('modal').close(); go('updates'); persist()");
@@ -69,6 +92,7 @@ try {
   await install();
   let m = await open();
   await m.run("capture('Yenilənəndə itməsin')"); await m.run("go('home')"); await m.shot("0-ev"); await m.run("go('calendar')"); await m.shot("0-teqvim");
+  await pet(m);
   await update(m);
   m.run("native.updateApply()").catch(() => {});
   await until(() => JSON.parse(fs.readFileSync(path.join(data, "data.json"))).settings.lastVersion === version, 90, "yeni versiya açılmadı");

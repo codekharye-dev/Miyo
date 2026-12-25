@@ -2,7 +2,7 @@ const { app, BrowserWindow, ipcMain, Tray, Menu, Notification, globalShortcut, c
 const fs = require("fs");
 const path = require("path");
 const { pathToFileURL } = require("url");
-const { isWeb, isFile } = require("./lib/model.js");
+const { isWeb, isFile, addItem, videoId, isStore, isPic, fileName } = require("./lib/model.js");
 const data = require("./lib/data.js");
 const web = require("./lib/web.js");
 const { serve } = require("./lib/server.js");
@@ -11,19 +11,20 @@ const Cal = require("./lib/calendar.js");
 const { createUpdater } = require("./lib/update.js");
 const { newer } = require("./lib/update.js");
 const { takeOver } = require("./lib/single.js");
+const { createPet } = require("./lib/pet.js");
 const { takeShot } = require("./lib/shot.js");
 
 // Gün sahələri gün/ay/il ardıcıllığı ilə görünsün.
 app.commandLine.appendSwitch("lang", "en-GB");
 const WIN = process.platform === "win32";
 const icon = path.join(__dirname, "icons", WIN ? "icon.ico" : "128.png");
-let win, tray, state, quitting = false, balloonItem = null, updater = null, fullBounds = null, clips = [], clipTimer = null, clipTurn = 0, lastClip = "", secret = "";
+let win, tray, state, quitting = false, balloonItem = null, updater = null, pet = null, fullBounds = null, clips = [], clipTimer = null, clipTurn = 0, lastClip = "", secret = "";
 
 // Notlardakı şəkil və səslər miyo://files/<ad> ünvanı ilə oxunur.
 protocol.registerSchemesAsPrivileged([{ scheme: "miyo", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }]);
 
 const show = () => { if (win.isMinimized()) win.restore(); win.show(); win.focus(); };
-function changed(added = 0, claude = null) { data.save(state); win.webContents.send("state", state, added, claude && { added: claude.added, edited: claude.edited, event: claude.event }); }
+function changed(added = 0, claude = null) { data.save(state); win.webContents.send("state", state, added, claude && { added: claude.added, edited: claude.edited, event: claude.event, pet: claude.pet }); }
 async function quickAdd() {
   const copied = (await clipboard.readText().catch(() => "")).trim();
   show();
@@ -43,7 +44,7 @@ function remind() {
   const day = (key) => { const k = Cal.num(key) - Cal.num(today); return k === 0 ? "bu gün" : k === 1 ? "sabah" : `${k} gün sonra`; };
   const body = [...soon.map(({ e, key }) => `${e.title}: ${[day(key), e.time, e.place].filter(Boolean).join(", ")}`), ...due.map((i) => i.title)].join("\n").slice(0, 240);
   balloonItem = due[0]?.id || "calendar";
-  notify(title, body);
+  if (!pet?.say(body)) notify(title, body);
 }
 // Quraşdırıcısız appda Windows bildirişləri çıxmaya bilər, saat yanındakı balon isə işləyir.
 function notify(title, body) {
@@ -125,6 +126,46 @@ async function saveMany(list) {
   return list.length;
 }
 
+// Proqram faylları özü işə düşmür, qovluqda göstərilir.
+const RUNS = /\.(exe|com|scr|bat|cmd|ps1|psm1|vbs|vbe|js|jse|wsf|wsh|hta|msi|msp|reg|lnk|url|jar|cpl|pif|appref-ms|app|sh|command)$/i;
+async function openStored(i) {
+  const p = data.storePath(i);
+  if (!p || !fs.existsSync(p)) return "Fayl tapılmadı.";
+  if (RUNS.test(p)) { shell.showItemInFolder(p); return "Bu, proqram faylıdır. Miyo onu açmır, qovluqda göstərdi."; }
+  return (await shell.openPath(p)) ? "Bu faylı açan proqram tapılmadı." : "";
+}
+
+// ---- Ekrandakı Miyo
+// Qutuya düşən şey: fayl və şəkil Fayllara, link qutuya, mətn ideyalara. Qovluq seçilibsə, hamısı ora.
+async function petKeep({ files, text: raw }, wanted) {
+  const plan = state.plans.find((p) => p.id === wanted && !p.done), planId = plan?.id || null, where = (x) => (plan ? `"${plan.name}" qovluğuna düşdü` : `${x} düşdü`);
+  if (Array.isArray(files) && files.length) {
+    const got = await handlers["store-files"](files), good = got.filter((f) => f.store);
+    if (!good.length) return { error: got[0]?.error || "Fayl oxunmadı." };
+    const now = new Date(), at = `${String(now.getDate()).padStart(2, "0")}.${String(now.getMonth() + 1).padStart(2, "0")}, ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    for (const f of good) addItem(state, { type: "file", ...f, title: /^image\.png$/i.test(f.name) ? `Şəkil ${at}` : f.name.replace(/\.[^.]+$/, ""), planId });
+    changed(0, { pet: good.length > 1 ? `${good.length} fayl` : good[0].name });
+    return { message: `${good.length > 1 ? `${good.length} fayl ` : ""}${where("Fayllar bölməsinə")}` };
+  }
+  const value = String(raw || "").trim().slice(0, 20000), url = /^https?:\/\/\S+$/i.test(value) ? value : "";
+  if (!value) return { error: "Boş şeyi saxlamıram." };
+  const type = url ? (videoId(url) ? "video" : plan ? "link" : "inbox") : "idea";
+  const item = addItem(state, url ? { url, type, planId } : { title: value.split("\n")[0].slice(0, 200), note: value.includes("\n") || value.length > 200 ? value.slice(0, 5000) : "", type, planId });
+  changed(0, { pet: url || item.title });
+  if (url && !item.title) web.pageTitle(url).then((t) => { const i = state.items.find((x) => x.id === item.id); if (i && !i.title && t) { i.title = t; changed(); } });
+  return { message: where({ video: "Videolara", inbox: "Gələnlərə", idea: "İdeyalara" }[type] || "") };
+}
+function startPet() {
+  pet = createPet({
+    settings: () => state.settings, plans: () => state.plans.filter((p) => !p.done).slice(0, 40).map(({ id, name }) => ({ id, name })), save: () => changed(), keep: petKeep,
+    actions: {
+      show, shot, snips, focus: () => { show(); win.webContents.send("start-focus"); }, gone: () => { changed(); notify("Miyo", "Ekrandan getdim. Ayarlardan və ya saatın yanından geri çağıra bilərsən."); },
+      today: () => { const rows = (state.settings.today?.rows || []).filter((r) => !r.done).slice(0, 8); return rows.length ? rows.map((r) => ({ label: r.t.slice(0, 60).replace(/&/g, "&&"), click: show })) : [{ label: "Bu gün üçün iş yazılmayıb", enabled: false }]; },
+    },
+  });
+  if (state.settings.pet.on) pet.show();
+}
+
 // Claude girişi yalnız istifadəçi icazə verəndə açılır: açar faylı onda yaranır, söndürüləndə silinir.
 const keyFile = () => path.join(data.dir(), "claude.key");
 let claudeKey = "";
@@ -157,11 +198,19 @@ const handlers = {
   info: () => ({ version: app.getVersion(), changelog: require("./changelog.json"), hasToken: web.hasToken(), claude: !!claudeKey, startup: app.getLoginItemSettings().openAtLogin, win: WIN, mac: process.platform === "darwin" }),
   "update-state": () => updater.state(), "update-check": () => updater.check(), "update-load": () => updater.load(), "update-cancel": () => updater.cancel(), "update-apply": () => updater.apply(),
   shot, hide: () => win.hide(),
+  "pet-on": (on) => { state.settings.pet.on = !!on; data.save(state); if (on) pet.show(); else pet.hide(); }, "pet-look-again": () => pet?.refresh(),
+  quit: () => app.quit(),
   "claude-access": claudeAccess, "claude-install": claudeInstall,
   "helper-folder": () => shell.openPath(helperDir()),
   "backup-folder": () => { fs.mkdirSync(data.backups(), { recursive: true }); return shell.openPath(data.backups()); },
   shortcut: () => WIN && shell.writeShortcutLink(path.join(app.getPath("desktop"), "Miyo.lnk"), { target: process.execPath, description: "Miyo", icon: process.execPath, iconIndex: 0 }),
   startup: (on) => app.setLoginItemSettings({ openAtLogin: on }),
+  "store-files": async (list) => { const out = []; for (const f of Array.isArray(list) ? list.slice(0, 200) : []) try { out.push(await data.storeFile(f)); } catch (e) { out.push({ error: e.code ? "Fayl oxunmadı." : e.message }); } return out; },
+  "pick-files": async () => { const r = await dialog.showOpenDialog(win, { title: "Fayl seç", properties: ["openFile", "multiSelections"] }); return r.canceled ? [] : handlers["store-files"](r.filePaths.map((p) => ({ path: p }))); },
+  "open-file": openStored, "show-file": (i) => { const p = data.storePath(i); if (p && fs.existsSync(p)) shell.showItemInFolder(p); },
+  "copy-out": async (i) => { const p = data.storePath(i); return p && fs.existsSync(p) ? saveAs(i.name, fs.readFileSync(p)) : false; },
+  "pack-store": (list) => { let room = 60e6; const out = {}; for (const i of list) { const p = data.storePath(i); if (!p || !fs.existsSync(p) || i.size > room) continue; room -= i.size; out[i.store] = { name: i.name, b64: fs.readFileSync(p).toString("base64") }; } return out; },
+  "unpack-store": (map) => { for (const [id, f] of Object.entries(map || {})) { const p = data.storePath({ store: id, name: f?.name }); if (!p || fs.existsSync(p)) continue; fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, Buffer.from(String(f.b64), "base64")); } },
   "save-file": (bytes, ext) => data.saveFile(bytes, ext),
   "save-as": saveAs, "save-many": saveMany, mini, notify, rates: web.rates,
   "pack-files": (names) => Object.fromEntries(names.filter(isFile).map((n) => [n, path.join(data.files(), n)]).filter(([, p]) => fs.existsSync(p)).map(([n, p]) => [n, fs.readFileSync(p).toString("base64")])),
@@ -190,12 +239,19 @@ takeOver(app).then((mine) => {
   app.on("will-quit", () => globalShortcut.unregisterAll());
   app.whenReady().then(() => {
     state = data.load();
+    state.settings.pet = { on: true, edge: "bottom", x: 0.72, walk: true, planId: "", ...state.settings.pet };
     data.dailyBackup();
     data.save(state);
     data.sweepFiles(state);
+    data.sweepStore(state);
     try { claudeKey = fs.readFileSync(keyFile(), "utf8").trim(); } catch {}
     protocol.handle("miyo", (req) => {
       const u = new URL(req.url), name = u.pathname.slice(1);
+      if (u.hostname === "store") {
+        const [id, raw] = name.split("/"), file = fileName(decodeURIComponent(raw || ""));
+        if (!isStore(id) || !isPic(file)) return new Response("", { status: 404 });
+        return net.fetch(pathToFileURL(path.join(data.stores(), id, file)).href);
+      }
       if (u.hostname !== "files" || !isFile(name)) return new Response("", { status: 404 });
       return net.fetch(pathToFileURL(path.join(data.files(), name)).href, { headers: req.headers });
     });
@@ -220,7 +276,12 @@ takeOver(app).then((mine) => {
     win.webContents.on("will-navigate", (e) => e.preventDefault());
     nativeTheme.on("updated", paintBar);
     // Pəncərə bağlananda app saatın yanında işləməyə davam edir.
-    win.on("close", (e) => { if (!quitting) { e.preventDefault(); win.hide(); } });
+    win.on("close", (e) => {
+      if (quitting) return;
+      if (state.settings.tray === false) { quitting = true; return app.quit(); }
+      e.preventDefault(); win.hide();
+      if (!state.settings.toldTray) { state.settings.toldTray = true; changed(); const t = "Bağlanmadım, arxada işləyirəm. Saatın yanındakı ikonumdan məni aça bilərsən."; if (!pet?.say(t, 9000)) notify("Miyo", t); }
+    });
 
     tray = new Tray(icon);
     tray.setToolTip("Miyo");
@@ -229,11 +290,13 @@ takeOver(app).then((mine) => {
       { label: "Tez saxla (Ctrl+Alt+S)", click: quickAdd },
       { label: "Ekran şəkli (Ctrl+Alt+X)", click: shot },
       { label: "Hazır mətnlər (Ctrl+Alt+V)", click: snips },
+      { label: "Miyo ekranda gəzsin", type: "checkbox", checked: state.settings.pet.on, id: "pet", click: (m) => { handlers["pet-on"](m.checked); changed(); } },
       { type: "separator" },
       { label: "Çıxış", click: () => app.quit() },
     ]));
     tray.on("click", show);
     tray.on("balloon-click", openReminded);
+    startPet();
     globalShortcut.register("Control+Alt+S", quickAdd);
     globalShortcut.register("Control+Alt+X", shot);
     globalShortcut.register("Control+Alt+V", snips);

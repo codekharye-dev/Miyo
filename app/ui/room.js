@@ -1,12 +1,5 @@
 // Miyo-nun otağı: ana səhifə, bu günün işləri, həftə, otaq rəngi, geyim və sürüşdürüb yerinə atmaq.
-const WEAR = [["", "Geyimsiz", 0, ""],
-  ["bant", "Bant", 3, '<path d="M98 20c-9-9-19-7-18 1s10 9 18 3c7 7 18 6 18-3s-10-10-18-1Z" fill="#B3324E"/><circle cx="98" cy="22" r="4.5" fill="#8A2039"/>'],
-  ["eynek", "Eynək", 8, '<g fill="#fff" fill-opacity=".22" stroke="#3A2411" stroke-width="3.6"><circle cx="40" cy="66" r="16"/><circle cx="84" cy="66" r="16"/><path d="M56 64q6-5 12 0M24 62l-14-4M100 62l14-4" fill="none"/></g>'],
-  ["qulaqliq", "Qulaqlıq", 15, '<path d="M9 66C2 6 38-2 62-2s60 8 53 68" fill="none" stroke="#6A5FD0" stroke-width="7" stroke-linecap="round"/><rect x="0" y="54" width="17" height="32" rx="8" fill="#4F43C0"/><rect x="107" y="54" width="17" height="32" rx="8" fill="#4F43C0"/>'],
-  ["papaq", "Papaq", 25, '<path d="M26 36C28 2 44-10 62-10s34 12 36 46Z" fill="#2F7F73"/><rect x="20" y="28" width="84" height="16" rx="8" fill="#F3EDE2"/><circle cx="62" cy="-13" r="9" fill="#F3EDE2"/>'],
-  ["tac", "Tac", 50, '<path d="M34 32L28 2l18 13L62-8l16 23L96 2l-6 30Z" fill="#E3B23C" stroke="#A97A17" stroke-width="2.5" stroke-linejoin="round"/><circle cx="62" cy="20" r="4.5" fill="#B3324E"/><circle cx="43" cy="23" r="3" fill="#4F43C0"/><circle cx="81" cy="23" r="3" fill="#4F43C0"/>']];
 const ROOMS = [["lavanda", "Lavanda"], ["nane", "Nanə"], ["saftali", "Şaftalı"], ["deniz", "Dəniz"]];
-const wearSvg = (id) => WEAR.find(([w]) => w === id)?.[3] || "";
 const catSvg = (wear) => `<svg viewBox="0 0 124 118" aria-hidden="true"><path d="M8 118 L6 8 L42 33 Q62 25 82 33 L118 8 L116 118Z" fill="#8E8A9E"/><path d="M15 23 L34 37 L17 49Z M109 23 L90 37 L107 49Z" fill="#C48FA6"/><g class="eyes"><circle cx="40" cy="66" r="10" fill="#2A2438"/><circle cx="84" cy="66" r="10" fill="#2A2438"/><g class="look"><circle cx="42" cy="64" r="3.6" fill="#fff"/><circle cx="86" cy="64" r="3.6" fill="#fff"/></g></g><g class="lids" fill="none" stroke="#2A2438" stroke-width="3.5" stroke-linecap="round"><path d="M31 66q9 7 18 0M75 66q9 7 18 0"/></g><path d="M50 81q6 8 12 0q6 8 12 0" fill="none" stroke="#2A2438" stroke-width="3" stroke-linecap="round"/><path d="M4 74l18 3M4 86l18-2M120 74l-18 3M120 86l-18-2" stroke="#6E6A80" stroke-width="2" stroke-linecap="round"/>${wearSvg(wear)}</svg>`;
 
 // ---- Görülən işlər: qeydlər, plan addımları və bu günün siyahısı
@@ -131,8 +124,9 @@ addEventListener("mousemove", (e) => {
 
 function wardrobe() {
   const s = state.settings, have = doneTotal(), next = WEAR.find(([, , n]) => n > have);
-  const set = (k, v) => { s[k] = v; commit(); wardrobe(); document.querySelector(`#modal [data-${k}="${v}"]`)?.focus(); };
+  const set = (k, v) => { s[k] = v; commit(); native.petRefresh(); wardrobe(); document.querySelector(`#modal [data-${k}="${v}"]`)?.focus(); };
   modal("", h("div.row", { style: "margin-bottom:18px" }, h("h1.grow", {}, "Otaq və geyim"), iconBtn("Bağla", "x", () => $("modal").close())),
+    h("label.row.petrow", {}, h("input", { type: "checkbox", checked: s.pet?.on, onchange: (e) => { s.pet.on = e.target.checked; persist(); native.petOn(e.target.checked); } }), h("span", {}, h("strong", {}, "Miyo ekranımda gəzsin"), h("small", {}, "Sol klik: qutusunu uzadır. İki klik: Miyo açılır. Sağ klik: menyu. Tutub yuxarı və ya aşağı qoya bilərsən."))),
     h("h2", {}, "Otağın rəngi"), h("div.swatches", {}, ROOMS.map(([id, n]) => h("button", { type: "button", "data-room": id, "aria-pressed": String((s.room || "lavanda") === id), onclick: () => set("room", id) }, h("i"), n))),
     h("h2", {}, "Miyo nə geyinsin?"), h("p.soft", { style: "margin:3px 0 12px" }, next ? `${have} iş bitirmisən. ${next[1]} üçün ${next[2] - have} iş qalıb.` : "Bütün geyimlər səndədir."),
     h("div.wears", {}, WEAR.map(([id, n, need]) => { const b = h("button", { type: "button", "data-wear": id, disabled: need > have, "aria-pressed": String((s.wear || "") === id), onclick: () => set("wear", id) }, h("span.face"), h("strong", {}, n), need > have && h("span.soft.small", {}, `${need} iş`)); b.firstChild.innerHTML = catSvg(id); return b; })));
@@ -146,12 +140,14 @@ const drops = (to) => ({
   ondragover: (e) => { if (dragId) { e.preventDefault(); e.stopPropagation(); e.currentTarget.classList.add("aim"); } },
   ondragleave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.classList.remove("aim"); },
   ondrop: (e) => {
+    const p = dragId && planOf(dragId);
+    if (p) { e.preventDefault(); e.stopPropagation(); e.currentTarget.classList.remove("aim"); dragId = null; document.body.classList.remove("moving"); if (to.planId && to.planId !== p.id && to.planId !== p.parent) putPlan(p, to.planId); return; }
     const i = dragId && byId(dragId);
     if (!i) return;
     e.preventDefault(); e.stopPropagation(); e.currentTarget.classList.remove("aim");
     dragId = null; document.body.classList.remove("moving");
     if (to.today) return addToday(label(i), i.id);
-    if (to.type && i.type === "note") return toast("Notu plana və ya bu günə ata bilərsən");
+    if (to.type && ["note", "file"].includes(i.type)) return toast("Bunu qovluğa və ya Bu günə ata bilərsən");
     if (to.planId ? i.planId === to.planId : i.type === to.type && !i.planId) return;
     moveTo([i.id], to.type || i.type, to.planId || null);
   },
@@ -159,5 +155,5 @@ const drops = (to) => ({
 function choosePlan(ids) {
   const open = state.plans.filter((p) => !p.done), put = (id) => { $("modal").close(); moveTo(ids, null, id); };
   if (!open.length) return askPlan((id) => moveTo(ids, null, id));
-  modal("", h("h2", { style: "margin-bottom:14px" }, "Hansı plana?"), h("div.choose", {}, open.map((p) => h("button", { type: "button", style: `--pc:${hue(p.name)}`, onclick: () => put(p.id) }, p.name)), h("button", { type: "button", onclick: () => askPlan((id) => moveTo(ids, null, id)) }, "Yeni plan")));
+  modal("", h("h2", { style: "margin-bottom:14px" }, "Hansı qovluğa?"), h("div.choose", {}, open.map((p) => h("button", { type: "button", style: `--pc:${hue(p.name)}`, onclick: () => put(p.id) }, pathOf(p))), h("button", { type: "button", onclick: () => askPlan((id) => moveTo(ids, null, id)) }, "Yeni qovluq")));
 }

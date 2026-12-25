@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require("electron");
+const { contextBridge, ipcRenderer, webUtils } = require("electron");
 const call = (name) => (...args) => ipcRenderer.invoke(name, ...args);
 const on = (name) => (fn) => ipcRenderer.on(name, (_e, ...args) => fn(...args));
 contextBridge.exposeInMainWorld("native", {
@@ -12,6 +12,9 @@ contextBridge.exposeInMainWorld("native", {
   clip: call("clip"), clipCopy: call("clip-copy"), clipClear: call("clip-clear"), copySecret: call("copy-secret"),
   aiModels: call("ai-models"), aiRun: call("ai-run"), aiWait: call("ai-wait"), aiStop: call("ai-stop"),
   updateState: call("update-state"), updateCheck: call("update-check"), updateLoad: call("update-load"), updateCancel: call("update-cancel"), updateApply: call("update-apply"), onUpdate: on("update"),
-  shot: call("shot"), hide: call("hide"), onShot: on("shot"), onSnips: on("snips"),
+  // Fayl Windows qovluğundandırsa yolu, kopyalanmış şəkildirsə özü göndərilir.
+  storeFiles: async (files) => ipcRenderer.invoke("store-files", await Promise.all([...files].map(async (f) => { const path = webUtils.getPathForFile(f); return { path, name: f.name, bytes: path ? null : new Uint8Array(await f.arrayBuffer()) }; }))),
+  pickFiles: call("pick-files"), openFile: call("open-file"), showFile: call("show-file"), copyOut: call("copy-out"), packStore: call("pack-store"), unpackStore: call("unpack-store"),
+  shot: call("shot"), hide: call("hide"), petOn: call("pet-on"), petRefresh: call("pet-look-again"), quit: call("quit"), onFocus: on("start-focus"), onShot: on("shot"), onSnips: on("snips"),
   onClip: on("clip"), onState: on("state"), onQuickAdd: on("quick-add"), onShowItem: on("show-item"),
 });

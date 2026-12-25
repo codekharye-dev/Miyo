@@ -91,12 +91,14 @@ function change(message, fn) {
   if (message) toast(message, () => { Object.assign(state, before); commit(); });
 }
 
-const NAMES = { inbox: "Gələnlər", idea: "İdeyalar", video: "Videolar", pin: "Daimi", link: "Linklər", note: "Notlar" };
+const NAMES = { inbox: "Gələnlər", idea: "İdeyalar", video: "Videolar", pin: "Daimi", link: "Linklər", note: "Notlar", file: "Fayllar" };
 function moveTo(ids, type, planId = null) {
   const n = ids.length;
-  change(planId ? `${n} şey "${planOf(planId).name}" qutusuna qoyuldu` : `${n} şey ${NAMES[type]} bölməsinə keçdi`, () => {
+  change(planId ? `${n} şey "${planOf(planId).name}" qovluğuna qoyuldu` : `${n} şey ${NAMES[type]} bölməsinə keçdi`, () => {
     for (const i of ids.map(byId)) {
+      delete i.desk;
       if (planId) { i.planId = planId; if (i.type === "inbox") i.type = videoId(i.url) ? "video" : "link"; }
+      else if (i.type === "file") i.planId = null;
       else { i.type = type; if (type === "inbox" || type === "pin") i.planId = null; }
     }
     picked.clear();

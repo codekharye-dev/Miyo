@@ -97,7 +97,7 @@ const ACTIONS = {
   },
   miyo_plan(state, a) {
     const p = planFor(state, a.name);
-    need(p, "Planın adı lazımdır.");
+    need(p, "Qovluğun adı lazımdır.");
     if (line(a.goal)) p.goal = text(a.goal);
     p.steps.push(...list(a.steps, 60).map(line).filter(Boolean).map((t) => ({ id: uid(), text: t.slice(0, 500), done: false })));
     return { data: { name: p.name, goal: p.goal, steps: p.steps.map((s) => s.text) }, edited: p.id };

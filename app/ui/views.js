@@ -9,33 +9,24 @@ function itemRow(i, select, sort) {
   return h("div.item", { ...drags(i), class: i.done ? "done" : "" },
     select && h("input", { type: "checkbox", checked: picked.has(i.id), "aria-label": `Seç: ${label(i)}`, onchange: (e) => { e.target.checked ? picked.add(i.id) : picked.delete(i.id); drawBulk(); } }),
     mark(i),
-    h("button.open", { onclick: () => openItem(i.id) }, h("strong.cut", {}, label(i)), h("span.soft.small.cut", { style: "display:block" }, i.note.split("\n")[0] || meta || ago(i.created))),
+    h("button.open", { onclick: () => (i.type === "file" ? openFile(i) : openItem(i.id)) }, h("strong.cut", {}, label(i)), h("span.soft.small.cut", { style: "display:block" }, i.note.split("\n")[0] || meta || ago(i.created))),
     i.remindAt && h("span.tag", {}, ico("bell"), stamp(i.remindAt)),
-    sort && h("div.sendto", {}, [["İdeya", "lightbulb", () => moveTo([i.id], "idea")], ["Plan", "package", () => choosePlan([i.id])], ["Daimi", "pin", () => moveTo([i.id], "pin")]].map(([t, ic, fn]) => h("button", { type: "button", onclick: fn }, ico(ic), t))),
+    sort && h("div.sendto", {}, [["İdeya", "lightbulb", () => moveTo([i.id], "idea")], ["Qovluq", "folder", () => choosePlan([i.id])], ["Daimi", "pin", () => moveTo([i.id], "pin")]].map(([t, ic, fn]) => h("button", { type: "button", onclick: fn }, ico(ic), t))),
     h("div.acts", {}, i.url && iconBtn("Brauzerdə aç", "external-link", () => openLinks(allLinks(i))), iconBtn(i.done ? "Qaytar" : "Bitdi", i.done ? "undo-2" : "check", () => toggleDone(i))));
 }
-const mark = (i) => (i.type === "note" ? h("span.fav.mi", {}, ico(methodOf(i.method).icon)) : fav(i));
+const mark = (i) => (i.type === "file" ? fileMark(i) : i.type === "note" ? h("span.fav.mi", {}, ico(methodOf(i.method).icon)) : fav(i));
 const list = (items, select, sort) => h("div.list", {}, items.map((i) => itemRow(i, select, sort)));
 
-function planBox(p) {
-  const inside = inPlan(p), notes = inside.filter((i) => i.type === "note"), links = inside.filter((i) => i.type !== "note").flatMap(allLinks);
-  const done = p.steps.filter((s) => s.done).length;
-  return h("button.box", { ...drops({ planId: p.id }), class: p.done ? "done" : "", style: `--pc:${hue(p.name)}`, onclick: () => go("plans", p.id) },
-    h("div.peek", {}, [...notes.slice(0, 2).map(mark), ...links.map(fav)].slice(0, 5)), h("div.lip"),
-    h("div.front", {}, h("strong.label", {}, p.name),
-      h("small", {}, [p.steps.length && `${done}/${p.steps.length} addım`, `${links.length} link`, notes.length && `${notes.length} not`].filter(Boolean).join(", ")),
-      p.steps.length > 0 && h("div.bar", {}, h("i", { style: `width:${(done / p.steps.length) * 100}%` }))));
-}
-const newBox = () => h("button.box.new", { onclick: () => askPlan((id) => go("plans", id)) }, h("div.lip"), h("div.front", {}, ico("plus"), "Yeni plan"));
+const newBox = () => h("button.box.new", { onclick: () => askPlan((id) => go("plans", id)) }, h("div.lip"), h("div.front", {}, ico("plus"), "Yeni qovluq"));
 
 function home() {
-  const plans = state.plans.filter((p) => !p.done).slice(0, 4), video = ofType("video").filter((i) => !i.done).at(-1), waiting = inbox();
+  const plans = rootPlans().filter((p) => !p.done).slice(0, 4), video = ofType("video").filter((i) => !i.done).at(-1), waiting = inbox();
   const old = ofType("idea").filter((i) => !i.done && !i.remindAt && Date.now() - i.created > 5 * DAY);
   return [
     room(), h("div.day", {}, todayCard(), weekCard()),
     part("İki dəqiqəyə", btn("Bütün alətlər", null, () => go("tools")), h("div.quick", {}, [["Sərbəst not", "file-text", () => newNote("free")], ["Səs yaz", "mic", () => newNote("voice")], ["Eskiz çək", "pen-line", () => newNote("sketch")], ["Ekran şəkli", "camera", () => native.shot()], ["Fokus", "timer", () => openTool("focus")], ["Hesabla", "calculator", () => openTool("calc")], ["PDF yığ", "file-stack", () => openTool("pdf")], ["QR kod", "qr-code", () => openTool("qr")]].map(([n, ic, fn]) => h("button", { type: "button", onclick: fn }, ico(ic), n)))),
     waiting.length > 0 && part("Ayrılmağı gözləyir", btn(`${waiting.length} şeyi ayır`, "layers", sortInbox, "go"), list(waiting.slice(0, 3), false, true)),
-    part("Açıq planlar", state.plans.length > 4 && btn("Hamısı", null, () => go("plans")), h("div.boxes", {}, plans.map(planBox), plans.length < 4 && newBox())),
+    part("Qovluqlar", rootPlans().length > 4 && btn("Hamısı", null, () => go("plans")), h("div.boxes", {}, plans.map(planBox), plans.length < 4 && newBox())),
     video && part("Növbədəki video", null, nextVideo(video)),
     ofType("note").some((i) => !i.done) && part("Son notlar", btn("Hamısı", null, () => go("notes")), h("div.notes", {}, notesSorted().filter((i) => !i.done).slice(0, 3).map(noteCard))),
     old.length > 0 && part("Yadından çıxmasın", null, h("div.ideas", {}, old.slice(-3).reverse().map(ideaCard))),
@@ -45,13 +36,13 @@ const nextVideo = (v) => h("div.next", drags(v), h("button.thumb", { "aria-label
   h("div", {}, h("strong", { style: "font-size:17px" }, label(v)), h("p.soft", { style: "margin:4px 0 16px" }, v.note || `${ago(v.created)} saxlanılıb`), h("div.row.wrap", {}, btn("Aç", "play", () => openLinks([v]), "go"), btn("Not ala-ala bax", "notebook-pen", () => videoNote(v)), btn("Baxdım", "check", () => toggleDone(v)))));
 const ideaCard = (i) => h("button.idea", { ...drags(i), class: `s${[...i.id].reduce((n, c) => n + c.charCodeAt(0), 0) % 4}${i.done ? " done" : ""}`, onclick: () => openItem(i.id) },
   h("strong", {}, label(i)), i.note && i.note !== i.title && h("p", {}, i.note),
-  h("div.row", {}, allLinks(i).slice(0, 6).map(fav), i.planId && h("span.tag", {}, ico("package"), planOf(i.planId)?.name), i.remindAt && h("span.tag", {}, ico("bell"), stamp(i.remindAt)), !i.url && !i.planId && h("span.tag", {}, ago(i.created))));
+  h("div.row", {}, allLinks(i).slice(0, 6).map(fav), i.planId && h("span.tag", {}, ico("folder"), planOf(i.planId)?.name), i.remindAt && h("span.tag", {}, ico("bell"), stamp(i.remindAt)), !i.url && !i.planId && h("span.tag", {}, ago(i.created))));
 
 const doneToggle = (n) => n > 0 && btn(showDone ? "Bitənləri gizlət" : `Bitənlər (${n})`, null, () => { showDone = !showDone; render(); });
 const split = (items) => [items.filter((i) => !i.done), items.filter((i) => i.done)];
 
 const pages = {
-  calendar: () => calendarPage(), snips: () => snipsPage(), updates: () => updatesPage(),
+  calendar: () => calendarPage(), files: () => filesPage(), snips: () => snipsPage(), updates: () => updatesPage(),
   home,
   inbox() {
     const items = inbox();
@@ -66,9 +57,9 @@ const pages = {
   },
   plans() {
     const plan = planOf(planOpen);
-    if (plan) return planPage(plan);
-    const [open, done] = split(state.plans);
-    return [head("Planlar", "Hər plan bir qutudur: linklər, videolar və addımlar bir yerdə.", doneToggle(done.length)), h("div.boxes", {}, open.map(planBox), newBox(), showDone && done.map(planBox))];
+    if (plan) return deskPage(plan);
+    const [open, done] = split(rootPlans());
+    return [head("Qovluqlar", "Bir ideyanın hər şeyi bir yerdə: fayllar, şəkillər, linklər, notlar.", doneToggle(done.length)), h("div.boxes", {}, open.map(planBox), newBox(), showDone && done.map(planBox))];
   },
   videos() {
     const [open, done] = split(ofType("video"));
@@ -119,7 +110,7 @@ function repoCard(r) {
     h("p.about", {}, saved?.note || r.about || "Təsviri yoxdur"),
     h("div.row", {}, r.lang && h("span.tag.lang", { style: `--lc:${LANG[r.lang] || "#8E8A9E"}` }, r.lang), r.stars > 0 && h("span.tag", {}, ico("star"), r.stars), r.forks > 0 && h("span.tag", {}, ico("git-fork"), r.forks), h("span.tag.grow", {}, ago(r.pushed)),
       r.home && iconBtn("Saytını aç", "external-link", () => native.open([r.home])),
-      iconBtn("Qeyd yaz və ya plana qoy", "package", () => { let i = saved; if (!i) { i = addItem(state, { url: r.url, title: r.name, type: "link", icon: "https://github.com/favicon.ico" }); persist(); } openItem(i.id); })));
+      iconBtn("Qeyd yaz və ya qovluğa qoy", "folder", () => { let i = saved; if (!i) { i = addItem(state, { url: r.url, title: r.name, type: "link", icon: "https://github.com/favicon.ico" }); persist(); } openItem(i.id); })));
 }
 function eventText(e) {
   const repo = e.repo.split("/")[1];
@@ -143,30 +134,6 @@ function videoNote(v) {
   newNote("video", { url: v.url, icon: v.icon, linkTitle: v.linkTitle || v.title, title: v.title, planId: v.planId });
 }
 
-function planPage(p) {
-  const items = inPlan(p), links = items.filter((i) => !i.done && i.type !== "note").flatMap(allLinks), done = p.steps.filter((s) => s.done).length;
-  const stepIn = h("input", { placeholder: "Növbəti addım", id: "step-in" }), linkIn = h("input", { placeholder: "Link və ya qeyd əlavə et", id: "link-in" });
-  const submit = (input, fn) => (e) => { e.preventDefault(); const v = input.value.trim(); if (!v) return; input.value = ""; fn(v); $(input.id)?.focus(); };
-  return [
-    h("div.row", { style: "margin-bottom:12px" }, btn("Planlar", "chevron-left", () => go("plans")), h("span.grow"),
-      links.length > 0 && btn(`${links.length} linki aç`, "external-link", () => openMany(links), "go"),
-      !p.done && btn("Fokuslan", "timer", () => { focus.planId = p.id; openTool("focus"); }), btn("Not aç", "notebook-pen", () => pickMethod((m) => newNote(m, { planId: p.id }))),
-      btn(p.done ? "Yenidən aç" : "Plan bitdi", p.done ? "undo-2" : "circle-check", () => change(p.done ? "Plan yenidən açıldı" : "Plan bitdi", () => { p.done = !p.done; })),
-      iconBtn("Planı sil", "trash-2", () => { change("Plan silindi, içindəkilər Gələnlərə qayıtdı", () => { for (const i of items) { i.planId = null; if (i.type === "link") i.type = "inbox"; } state.plans = state.plans.filter((x) => x !== p); planOpen = null; }); })),
-    h("input.title", { value: p.name, "aria-label": "Planın adı", onchange: (e) => { p.name = e.target.value.trim() || p.name; commit(); } }),
-    h("textarea", { placeholder: "Məqsəd: bu plan bitəndə nə hazır olacaq?", style: "min-height:62px;margin:10px 0 24px", "aria-label": "Məqsəd", onchange: (e) => { p.goal = e.target.value; persist(); } }, p.goal),
-    h("div.plan", {},
-      h("section", {}, h("div.row", { style: "margin-bottom:10px" }, h("h2", {}, "Addımlar"), h("span.soft", {}, [p.steps.length && `${done}/${p.steps.length}`, p.focus && `${spent(p.focus)} fokus`].filter(Boolean).join(", "))),
-        p.steps.length > 0 && h("div.list", {}, p.steps.map((s) => h("div.step", { class: s.done ? "done" : "" },
-          h("input", { type: "checkbox", checked: s.done, "aria-label": s.text, onchange: () => { s.done = !s.done; s.doneAt = s.done ? Date.now() : null; if (s.done && p.steps.every((x) => x.done)) toast("Bütün addımlar bitdi. Miyo fəxr edir!"); commit(); } }),
-          h("input", { type: "text", value: s.text, "aria-label": "Addım", onchange: (e) => { s.text = e.target.value.trim() || s.text; persist(); } }),
-          iconBtn("Addımı sil", "x", () => change("Addım silindi", () => { p.steps = p.steps.filter((x) => x !== s); }))))),
-        h("form.addline", { onsubmit: submit(stepIn, (v) => { p.steps.push({ id: uid(), text: v, done: false }); commit(); }) }, stepIn, h("button.btn", {}, "Əlavə et"))),
-      h("section", {}, h("h2", { style: "margin-bottom:10px" }, "Qutunun içi"),
-        items.length > 0 && list(items),
-        h("form.addline", { onsubmit: submit(linkIn, (v) => { const web = /https?:\/\/|^\S+\.\S+$/.test(v); capture(v, { planId: p.id, type: videoId(v) ? "video" : web ? "link" : "idea" }); }) }, linkIn, h("button.btn", {}, "Əlavə et")))),
-  ];
-}
 
 function render() { document.documentElement.dataset.room = state.settings.room || "lavanda"; drawSide(); $("main").replaceChildren(...[(pages[view] || pages.home)()].flat(9).filter(Boolean)); drawBulk(); }
 function drawSide() {
@@ -177,9 +144,9 @@ function drawSide() {
     h("button.brand", { type: "button", title: "Miyo-nun otağı", onclick: wardrobe }, h("img", { src: "miyo.svg", alt: "" }), "Miyo"),
     nav("home", "Ev", "house"), h("div.split"),
     nav("inbox", "Gələnlər", "inbox", inbox().length, true), nav("ideas", "İdeyalar", "lightbulb", open("idea")), nav("videos", "Videolar", "play", open("video")), h("div.split"),
-    nav("calendar", "Təqvim", "calendar-days", soonList(1).length), nav("plans", "Planlar", "package", state.plans.filter((p) => !p.done).length),
+    nav("calendar", "Təqvim", "calendar-days", soonList(1).length), nav("plans", "Qovluqlar", "folder", rootPlans().filter((p) => !p.done).length),
     ...state.plans.filter((p) => !p.done).slice(0, 6).map((p) => h("button.nav.drop-plan", { ...drops({ planId: p.id }), style: `--pc:${hue(p.name)}`, onclick: () => go("plans", p.id) }, h("span.cut", {}, p.name))),
-    nav("notes", "Notlar", "notebook-pen", open("note")), h("div.split"),
+    nav("notes", "Notlar", "notebook-pen", open("note")), nav("files", "Fayllar", "paperclip", open("file")), h("div.split"),
     nav("snips", "Hazır mətnlər", "quote"), nav("tools", "Alətlər", "wrench"), nav("tabs", "Tab tarixçəsi", "history"),
     ...(state.settings.github ? [nav("github", "GitHub", "github")] : []),
     h("div.gap"), focus.total > 0 && h("button.nav.run", { onclick: () => openTool("focus") }, ico("timer"), focus.rest ? "Fasilə" : "Fokus", h("b", { "data-focus": "1" }, clock(Math.ceil(focusLeft() / 1000)))),

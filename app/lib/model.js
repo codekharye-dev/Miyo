@@ -14,8 +14,19 @@ function videoId(url) {
 }
 const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
 
-// type: inbox | idea | video | pin | link | note. planId varsa, qeyd həmin planın qutusundadır.
-const TYPES = ["inbox", "idea", "video", "pin", "link", "note"];
+// type: inbox | idea | video | pin | link | note | file. planId varsa, qeyd həmin qovluqdadır (kodda qovluq "plan" adlanır).
+// file: əsl fayl store/<store>/<name> yolundadır.
+const TYPES = ["inbox", "idea", "video", "pin", "link", "note", "file"];
+const isStore = (id) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id || "");
+// Windows-un qəbul etmədiyi işarələr və adlar təmizlənir, uzantı saxlanılır.
+function fileName(raw) {
+  const t = String(raw || "").split(/[\\/]/).pop().replace(/[<>:"|?*\x00-\x1f]/g, " ").replace(/\s+/g, " ").trim().replace(/[. ]+$/, ""), dot = t.lastIndexOf("."), ext = dot > 0 && t.length - dot < 14 ? t.slice(dot) : "";
+  const base = (ext ? t.slice(0, dot) : t).slice(0, 100).trim() || "Fayl";
+  return (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(base) ? `_${base}` : base) + ext;
+}
+const isPic = (name) => /\.(png|jpe?g|webp|gif|bmp|avif|svg)$/i.test(name || "");
+// Masaüstündəki yer: sütun və sətir.
+const cleanSpot = (d) => (Number.isInteger(d?.c) && Number.isInteger(d?.r) && d.c >= 0 && d.c < 40 && d.r >= 0 && d.r < 400 ? { c: d.c, r: d.r } : null);
 const isFile = (name) => /^[\w-]{1,80}\.(png|jpg|webp|webm)$/.test(name || "");
 
 // Notun məzmunu metoddan asılıdır, ona görə burada yalnız forması və ölçüsü məhdudlaşdırılır.
@@ -49,15 +60,18 @@ function cleanItem(d) {
     done: d.done === true,
     remindAt: Number.isFinite(d.remindAt) ? d.remindAt : null,
     created: Number.isFinite(d.created) ? d.created : Date.now(),
+    ...(cleanSpot(d.desk) && { desk: cleanSpot(d.desk) }),
+    ...(d.type === "file" && { store: isStore(d.store) ? d.store : "", name: fileName(d.name), size: Number.isFinite(d.size) ? d.size : 0 }),
     ...(d.done === true && Number.isFinite(d.doneAt) && { doneAt: d.doneAt }),
     ...(d.type === "note" && { method: text(d.method, 20) || "free", body: cleanBody(d.body) || {}, edited: Number.isFinite(d.edited) ? d.edited : Date.now() }),
   });
 }
 function cleanPlan(p) {
   return {
-    ...newPlan(text(p.name, 200) || "Adsız plan"), id: text(p.id, 60) || uid(), goal: text(p.goal), done: p.done === true,
+    ...newPlan(text(p.name, 200) || "Adsız qovluq"), id: text(p.id, 60) || uid(), goal: text(p.goal), done: p.done === true,
     steps: Array.isArray(p.steps) ? p.steps.map((s) => ({ id: text(s.id, 60) || uid(), text: text(s.text, 500), done: s.done === true, ...(s.done === true && Number.isFinite(s.doneAt) && { doneAt: s.doneAt }) })) : [],
     focus: Number.isFinite(p.focus) ? p.focus : 0,
+    ...(text(p.parent, 60) && { parent: text(p.parent, 60) }), ...(cleanSpot(p.desk) && { desk: cleanSpot(p.desk) }),
     created: Number.isFinite(p.created) ? p.created : Date.now(),
   };
 }
@@ -117,4 +131,4 @@ function addTabs(state, { items, dest, note }) {
   return tabs.length;
 }
 
-if (typeof module !== "undefined") module.exports = { isWeb, videoId, text, cleanLink, cleanItem, cleanPlan, migrate, addItem, addTabs, addQuote, cleanBody, filesIn, isFile, uid };
+if (typeof module !== "undefined") module.exports = { isWeb, videoId, text, cleanLink, cleanItem, cleanPlan, migrate, addItem, addTabs, addQuote, cleanBody, filesIn, isFile, isStore, isPic, fileName, uid };
