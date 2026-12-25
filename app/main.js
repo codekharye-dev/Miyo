@@ -9,6 +9,8 @@ const { serve } = require("./lib/server.js");
 const local = require("./lib/local.js");
 const Cal = require("./lib/calendar.js");
 const { createUpdater } = require("./lib/update.js");
+const { newer } = require("./lib/update.js");
+const { takeOver } = require("./lib/single.js");
 const { takeShot } = require("./lib/shot.js");
 
 // Gün sahələri gün/ay/il ardıcıllığı ilə görünsün.
@@ -179,9 +181,10 @@ const handlers = {
   theme: (t) => { nativeTheme.themeSource = t; paintBar(); },
 };
 
-if (!app.requestSingleInstanceLock()) app.quit();
-else {
-  app.on("second-instance", show);
+takeOver(app).then((mine) => {
+  if (!mine) return app.exit();
+  // Daha yeni versiya açılırsa, bu bağlanıb yerini ona verir.
+  app.on("second-instance", (_e, _argv, _cwd, other) => { if (newer(other?.version, app.getVersion())) app.quit(); else if (win) show(); });
   app.on("activate", () => win && show());
   app.on("before-quit", () => (quitting = true));
   app.on("will-quit", () => globalShortcut.unregisterAll());
@@ -241,4 +244,4 @@ else {
     setInterval(lookForUpdate, 6 * 36e5);
     serve(() => state, changed, (port) => dialog.showErrorBox("Miyo", `${port} portu məşğuldur, brauzer köməkçisi işləməyəcək.`), () => claudeKey, app.getVersion());
   });
-}
+});

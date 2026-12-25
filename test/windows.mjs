@@ -47,6 +47,25 @@ async function update(m) {
 }
 kill();
 try {
+  // Əsl v0.1.0 arxada işləyir, yeni versiya ayrı qovluqdan açılır.
+  const first = path.join(tmp, "v010"), git = (a, o) => execSync(`git ${a}`, o);
+  git(`worktree add "${first}" v0.1.0`);
+  await asar.createPackage(path.join(first, "app"), path.join(tmp, "v010.asar"));
+  await install();
+  fs.copyFileSync(path.join(tmp, "v010.asar"), path.join(appDir, "resources", "app.asar"));
+  spawn(path.join(appDir, "Miyo.exe"), [], { detached: true, stdio: "ignore" }).unref();
+  await until(async () => (await fetch("http://127.0.0.1:47615/groups")).ok, 60, "v0.1.0 açılmadı");
+  const saw = () => JSON.parse(fs.readFileSync(path.join(data, "data.json"))).settings.lastVersion;
+  spawn(path.join(built, "Miyo.exe"), [], { detached: true, stdio: "ignore" }).unref();
+  await until(() => saw() === version, 60, "yeni versiya v0.1.0-ı əvəz etmədi");
+  ok("arxada qalan v0.1.0 bağlanır, yenisi açılır", (await (await fetch("http://127.0.0.1:47615/version")).json()).version === version);
+  kill(); await sleep(1500);
+  // Versiyasını bilən köhnə isə xahişlə bağlanır.
+  await install(); await open();
+  spawn(path.join(built, "Miyo.exe"), [], { detached: true, stdio: "ignore" }).unref();
+  await until(() => saw() === version, 60, "yeni versiya köhnəni əvəz etmədi"); ok("köhnə versiya yerini yeniyə verir", true);
+  kill(); await sleep(1500);
+
   await install();
   let m = await open();
   await m.run("capture('Yenilənəndə itməsin')"); await m.run("go('home')"); await m.shot("0-ev"); await m.run("go('calendar')"); await m.shot("0-teqvim");

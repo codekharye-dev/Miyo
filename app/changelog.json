@@ -1,4 +1,5 @@
 [
+  { "version": "0.8.1", "date": "2026-12-25", "title": "Köhnə versiya mane olmur", "items": ["Arxa planda köhnə Miyo qalıbsa, yenisi onu özü bağlayıb açılır"] },
   { "version": "0.8.0", "date": "2026-12-25", "title": "Özü yenilənir", "items": ["Yeniliklər səhifəsi: yeni versiya çıxanda Miyo xəbər verir, bir düymə ilə yükləyib qurur", "Yenilənmə alınmasa, köhnə versiya özü geri qayıdır", "Brauzer köməkçisi də Miyo ilə birlikdə yenilənir"] },
   { "version": "0.7.0", "date": "2026-12-25", "title": "Təqvim və hazır mətnlər", "items": ["Təqvim: \"Sabah 14:00 Python lab\" yaz, vaxtı özü oxuyur", "Üst və alt həftəni ayıran dərs cədvəli", "Hazır mətnlər: Ctrl+Alt+V ilə istənilən proqramda", "Ekran şəkli: Ctrl+Alt+X"] },
   { "version": "0.6.0", "date": "2026-12-24", "title": "Miyo-nun otağı", "items": ["Bu gün və Bu həftə kartları", "Dörd otaq rəngi, işlə qazanılan geyimlər", "Qeydləri sürüşdürüb yerinə atmaq"] },

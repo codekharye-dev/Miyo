@@ -22,6 +22,7 @@ function serve(getState, changed, onError, claudeKey, version = "") {
   const server = http.createServer((req, res) => {
     const origin = req.headers.origin || "";
     const reply = (code, body) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); };
+    if (req.method === "GET" && req.url === "/version" && !origin && req.headers.host === `127.0.0.1:${PORT}`) return reply(200, { version });
     // Claude qoşması açarla gəlir, saytlar isə həmişə Origin göndərir, ona görə bu qapıdan keçə bilmir.
     const key = claudeKey(), byClaude = req.url === "/claude" && !origin && !!key && same(req.headers.authorization, `Bearer ${key}`);
     if (req.headers.host !== `127.0.0.1:${PORT}` || req.method !== "POST" || !(byClaude || (req.url !== "/claude" && origin.startsWith("chrome-extension://")))) return reply(403, {});
