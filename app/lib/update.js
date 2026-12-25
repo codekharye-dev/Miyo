@@ -114,11 +114,10 @@ function swap({ dir, root, app, full, pid }) {
   const child = spawn(process.env.ComSpec || "cmd.exe", ["/d", "/c", "deyis.cmd"], { cwd: dir, detached: true, stdio: "ignore", windowsHide: true, env: { ...process.env, MIYO_PID: String(pid), MIYO_APP: app, MIYO_NEW: root, MIYO_DIR: dir, MIYO_FULL: full ? "1" : "0" } });
   return new Promise((ok, no) => { child.once("error", () => no(new Error("Yeniləmə başlamadı."))); child.once("spawn", () => { child.unref(); ok(); }); });
 }
-// Yeni açılışda əvvəlki yeniləmənin nəticəsi oxunur və müvəqqəti fayllar silinir.
+// Yeni açılışda əvvəlki yeniləmənin nəticəsi oxunur.
 function result(dir) {
   let r = "";
   try { r = fs.readFileSync(path.join(dir, "netice"), "utf8").trim(); } catch {}
-  setTimeout(() => clean(dir), 5000).unref?.();
   return r;
 }
 
@@ -126,6 +125,9 @@ function result(dir) {
 function createUpdater({ get, version, electron, dir, appDir, can, send, quit }) {
   let st = { phase: "idle", at: 0 }, up = null, root = "", stop = null;
   const last = result(dir);
+  // Skript tam bitsin deyə bir az gözləyib silinir. Yeni yükləmə başlasa, silmə ləğv olunur, yoxsa təzə paketi silərdi.
+  const tidy = setTimeout(() => clean(dir), 5000);
+  tidy.unref?.();
   const set = (x) => { st = { ...st, error: "", ...x }; send(st); return st; };
   const show = () => up && { version: up.version, size: up.size, news: up.news, page: up.page };
   const fail = (e, phase) => set({ phase, error: e.name === "TimeoutError" || e instanceof TypeError || /net::|fetch failed/.test(e.message) ? "İnternetə qoşulmaq alınmadı. Bağlantını yoxla." : e.message });
@@ -141,6 +143,7 @@ function createUpdater({ get, version, electron, dir, appDir, can, send, quit })
       if (st.phase !== "found") return st;
       if (!can) return fail(new Error("Bu kompüterdə yeni versiya GitHub səhifəsindən yüklənir."), "found");
       if (!writable(appDir)) return fail(new Error("Miyo-nun qovluğuna yazmaq olmur. Qovluğu Sənədlər və ya Masaüstü kimi öz yerinə köçür."), "found");
+      clearTimeout(tidy);
       stop = new AbortController();
       let shown = -1;
       set({ phase: "loading", part: 0 });
