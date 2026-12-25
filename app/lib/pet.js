@@ -11,6 +11,9 @@ function createPet({ settings, plans, save, keep, actions, onError }) {
   const conf = () => (settings().pet ||= { on: true, edge: "bottom", x: 0.72, walk: true, planId: "" });
   const areaAt = () => screen.getDisplayNearestPoint({ x: Math.round(x), y: 0 }).workArea;
   let area = null;
+  // Gizli pəncərəyə verilən "həmişə üstdə" Windows-da göstəriləndə itir, ona görə hər göstərilmədən sonra yenidən verilir.
+  // Aşağı səviyyələr isə tapşırıq panelinin altında qalır, "screen-saver" bunun üçündür.
+  const raise = () => { if (!alive()) return; win.setAlwaysOnTop(false); win.setAlwaysOnTop(true, "screen-saver"); };
   const clampX = () => { x = Math.max(area.x + SMALL.width / 2, Math.min(area.x + area.width - SMALL.width / 2, x)); };
   // Pişik həmişə pəncərənin kənarına yapışıqdır, ona görə qutu açılanda yerindən tərpənmir.
   function put(y = null) {
@@ -25,6 +28,7 @@ function createPet({ settings, plans, save, keep, actions, onError }) {
   function look() { send("pet-look", { edge, mode, dir, open, wear: settings().wear || "", dark: false, plans: plans(), planId: conf().planId || "" }); }
   function setMode(m, ms) { if (mode !== m) { mode = m; send("pet-mode", { mode, dir }); } until = Date.now() + ms; }
   function think() {
+    if (!open && !held) raise();
     if (open || held || !conf().walk) return setMode(mode === "sleep" && !open && !held ? "sleep" : "sit", 4000);
     if (powerMonitor.getSystemIdleTime() > 240) return setMode("sleep", 20000);
     if (mode === "walk") return setMode("sit", 7000 + Math.random() * 14000);
@@ -50,8 +54,8 @@ function createPet({ settings, plans, save, keep, actions, onError }) {
   function setOpen(on, focus = true) {
     if (!alive() || open === on) return;
     open = on; clearTimeout(sayTimer);
-    if (on) { big = true; win.setFocusable(true); win.setSkipTaskbar(true); put(); look(); if (focus) { win.focus(); } setMode("sit", 5000); }
-    else { look(); setTimeout(() => { if (open || !alive()) return; big = false; win.setFocusable(false); put(); }, 180); }
+    if (on) { big = true; win.setFocusable(true); win.setSkipTaskbar(true); raise(); put(); look(); if (focus) { win.focus(); } setMode("sit", 5000); }
+    else { look(); setTimeout(() => { if (open || !alive()) return; big = false; win.setFocusable(false); raise(); put(); }, 180); }
   }
   // Miyo danışır: xatırlatma, saxlanılan fayl. Fokusu oğurlamır.
   function say(text, ms = 7000) {
@@ -91,8 +95,7 @@ function createPet({ settings, plans, save, keep, actions, onError }) {
     const c = conf(), d = screen.getPrimaryDisplay().workArea;
     area = d; edge = c.edge === "top" ? "top" : "bottom"; x = d.x + d.width * (Number.isFinite(c.x) ? c.x : 0.72); clampX(); open = big = false; mode = "sit"; until = Date.now() + 3000;
     win = new BrowserWindow({ ...SMALL, x: Math.round(x - SMALL.width / 2), y: edge === "top" ? d.y : d.y + d.height - SMALL.height, frame: false, transparent: true, backgroundColor: "#00000000", hasShadow: false, resizable: false, maximizable: false, minimizable: false, fullscreenable: false, skipTaskbar: true, focusable: false, alwaysOnTop: true, show: false, title: "Miyo pişiyi", webPreferences: { preload: path.join(__dirname, "..", "pet-preload.js"), backgroundThrottling: false } });
-    // Aşağı səviyyələri Windows tapşırıq panelinin altına qoyur, onda pişik başqa pəncərələrin arxasında da qala bilir.
-    win.setAlwaysOnTop(true, "screen-saver");
+    win.on("show", raise);
     win.on("blur", () => setOpen(false));
     win.webContents.on("will-navigate", (e) => e.preventDefault());
     win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
