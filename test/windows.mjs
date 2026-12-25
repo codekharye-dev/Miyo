@@ -50,9 +50,10 @@ async function pet(m) {
   await until(() => p.run("!!document.querySelector('#cat svg')"), 20, "pişik çəkilmədi");
   await m.run("state.settings.welcomed = true; if ($('modal').open) $('modal').close(); state.settings.pet.walk = false; persist()"); await sleep(400);
   let b = await box(); ok(`pişik ekranın altındadır (${b})`, b[2] === 150 && Math.abs(b[1] + b[3] - b[4]) <= 1);
+  await p.run("pet.show()"); await sleep(1500);
   const top = path.join(tmp, "top.ps1");
-  fs.writeFileSync(top, `Add-Type 'using System;using System.Runtime.InteropServices;public class W{[StructLayout(LayoutKind.Sequential)]public struct P{public int X,Y;}[StructLayout(LayoutKind.Sequential)]public struct R{public int L,T,Rt,B;}[DllImport("user32.dll")]public static extern IntPtr WindowFromPoint(P p);[DllImport("user32.dll")]public static extern bool GetWindowRect(IntPtr h,out R r);[DllImport("user32.dll")]public static extern int GetWindowLong(IntPtr h,int i);}'
-$p=New-Object W+P; $p.X=${b[0] + 75}; $p.Y=${b[1] + 90}; $h=[W]::WindowFromPoint($p); $r=New-Object W+R; [void][W]::GetWindowRect($h,[ref]$r); "$($r.Rt-$r.L) $([W]::GetWindowLong($h,-20) -band 8)"`);
+  fs.writeFileSync(top, `Add-Type 'using System;using System.Runtime.InteropServices;public class W{[StructLayout(LayoutKind.Sequential)]public struct P{public int X,Y;}[StructLayout(LayoutKind.Sequential)]public struct R{public int L,T,Rt,B;}[DllImport("user32.dll")]public static extern IntPtr WindowFromPoint(P p);[DllImport("user32.dll")]public static extern IntPtr GetAncestor(IntPtr h,uint f);[DllImport("user32.dll")]public static extern bool GetWindowRect(IntPtr h,out R r);[DllImport("user32.dll")]public static extern int GetWindowLong(IntPtr h,int i);}'
+$p=New-Object W+P; $p.X=${b[0] + 75}; $p.Y=${b[1] + 90}; $h=[W]::GetAncestor([W]::WindowFromPoint($p),2); $r=New-Object W+R; [void][W]::GetWindowRect($h,[ref]$r); "$($r.Rt-$r.L) $([W]::GetWindowLong($h,-20) -band 8)"`);
   const on = execSync(`powershell -NoProfile -ExecutionPolicy Bypass -File "${top}"`).toString().trim(); ok(`pişik pəncərələrin üstündədir (${on})`, on === "150 8");
   await p.run("pet.toggle()"); await sleep(900); b = await box(); ok(`qutusunu uzadır (${b})`, b[2] === 330 && Math.abs(b[1] + b[3] - b[4]) <= 1 && await p.run("!$('ask').hidden"));
   ok("yazı sahəsi hazırdır", await p.run("document.hasFocus() && document.activeElement.id === 'in'"));
