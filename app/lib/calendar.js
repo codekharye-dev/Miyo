@@ -102,6 +102,17 @@ const Cal = (() => {
     return r;
   }
 
+  // "20 dəq çay" və ya "çay 1 saat sonra": neçə dəqiqədən sonra nəyi xatırlatmaq.
+  function timer(input) {
+    const raw = String(input || "").replace(/\s+/g, " ").trim(), f = fold(raw), unit = "(deqiqe|deq|dk|min|saat)(?:den)?";
+    if (!raw || f.length !== raw.length || raw.length > 200) return null;
+    const a = f.match(new RegExp(`^(\\d{1,3})(?:[.,](5))? ?${unit}(?: sonra)?(?= |,|:|$)[ ,:]*`)), b = !a && f.match(new RegExp(`[ ,]+(\\d{1,3})(?:[.,](5))? ?${unit} sonra$`)), m = a || b;
+    if (!m) return null;
+    const min = Math.round((+m[1] + (m[2] ? 0.5 : 0)) * (m[3] === "saat" ? 60 : 1));
+    if (min < 1 || min > 1440) return null;
+    return { min, title: (a ? raw.slice(a[0].length) : raw.slice(0, b.index)).trim() || "Vaxt bitdi" };
+  }
+
   // ---- Telefon təqvimi üçün fayl (iPhone, Google, Outlook)
   function ics(events, base) {
     const esc = (t) => String(t).replace(/[\\;,]/g, "\\$&").replace(/\r?\n/g, "\\n"), d = (k) => k.replace(/-/g, ""), t = (x) => `${x.replace(":", "")}00`;
@@ -132,6 +143,6 @@ const Cal = (() => {
   const HOLE = /\{([\p{L}][\p{L}\d ,?-]{0,39})\}/gu;
   const holes = (t) => [...new Set([...t.matchAll(HOLE)].map((m) => m[1].trim()))];
   const fillIn = (t, map) => t.replace(HOLE, (all, k) => map[k.trim()] || all);
-  return { KINDS, MONTHS, keyOf, add, num, weekday, monday, isKey, isTime, at, cleanEvent, cleanSnip, halfOf, occurs, agenda, next, alerts, parse, ics, holes, fillIn };
+  return { KINDS, MONTHS, keyOf, add, num, weekday, monday, isKey, isTime, at, cleanEvent, cleanSnip, halfOf, occurs, agenda, next, alerts, parse, timer, ics, holes, fillIn };
 })();
 if (typeof module !== "undefined") module.exports = Cal;

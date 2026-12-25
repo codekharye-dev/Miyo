@@ -14,9 +14,11 @@ function script(src) { return new Promise((ok, no) => { const x = h("script", { 
 // ---- Fokus
 const focus = { end: 0, left: 0, total: 0, rest: false, planId: null };
 const focusLeft = () => (focus.end ? Math.max(0, focus.end - Date.now()) : focus.left);
-function startFocus(min, rest = false, planId = focus.planId) { Object.assign(focus, { total: min * 6e4, left: 0, end: Date.now() + min * 6e4, rest, planId }); render(); }
-function stopFocus() { Object.assign(focus, { end: 0, left: 0, total: 0 }); render(); }
-function pauseFocus() { if (focus.end) { focus.left = focusLeft(); focus.end = 0; } else { focus.end = Date.now() + focus.left; focus.left = 0; } render(); }
+// Ekrandakı pişik də vaxtı sayır.
+const tellFocus = () => native.focusNow({ end: focus.end, left: focus.left, total: focus.total, rest: focus.rest, plan: planOf(focus.planId)?.name || "" });
+function startFocus(min, rest = false, planId = focus.planId) { Object.assign(focus, { total: min * 6e4, left: 0, end: Date.now() + min * 6e4, rest, planId }); tellFocus(); render(); }
+function stopFocus() { Object.assign(focus, { end: 0, left: 0, total: 0 }); tellFocus(); render(); }
+function pauseFocus() { if (focus.end) { focus.left = focusLeft(); focus.end = 0; } else { focus.end = Date.now() + focus.left; focus.left = 0; } tellFocus(); render(); }
 const spent = (m) => (m < 60 ? `${m} dəqiqə` : `${Math.floor(m / 60)} saat${m % 60 ? ` ${m % 60} dəqiqə` : ""}`);
 setInterval(() => {
   if (!focus.total) return;
@@ -26,9 +28,9 @@ setInterval(() => {
   if (!focus.end || focusLeft() > 0) return;
   const min = Math.round(focus.total / 6e4), plan = !focus.rest && planOf(focus.planId);
   if (plan) { plan.focus = (plan.focus || 0) + min; persist(); }
-  native.notify(focus.rest ? "Fasilə bitdi" : `${min} dəqiqə fokus bitdi`, focus.rest ? "Davam edək?" : plan ? `"${plan.name}" qovluğuna yazıldı. İndi 5 dəqiqə fasilə ver.` : "İndi 5 dəqiqə fasilə ver.");
+  native.notify(focus.rest ? "Fasilə bitdi" : `${min} dəqiqə fokus bitdi`, focus.rest ? "Davam edək?" : plan ? `"${plan.name}" qovluğuna yazıldı. İndi 5 dəqiqə fasilə ver.` : "İndi 5 dəqiqə fasilə ver.", focus.rest ? [{ text: "Yenə 25 dəq", cmd: "focus", arg: 25 }] : [{ text: "5 dəq fasilə", cmd: "rest", arg: 5 }]);
   toast(focus.rest ? "Fasilə bitdi" : `${min} dəqiqə fokus bitdi`);
-  Object.assign(focus, { end: 0, left: 0, total: 0 });
+  Object.assign(focus, { end: 0, left: 0, total: 0 }); tellFocus();
   if (!typing()) render(); else drawSide();
 }, 500);
 

@@ -40,3 +40,9 @@ test("pozulmuş məlumat təmizlənir, boşluqlar tapılır", () => {
   assert.deepEqual(C.holes('{mövzu} və {Dil} {mövzu} {"a":1} {}'), ["mövzu", "Dil"]);
   assert.equal(C.fillIn("{mövzu} {Dil}", { "mövzu": "$& DNS" }), "$& DNS {Dil}");
 });
+test("qısa taymer oxunur, adi cümlə taymer sayılmır", () => {
+  const t = (x) => { const r = C.timer(x); return r && [r.min, r.title]; };
+  assert.deepEqual(t("20 dəq çay"), [20, "çay"]); assert.deepEqual(t("1 saat sonra Anama zəng"), [60, "Anama zəng"]); assert.deepEqual(t("Çaydanı söndür 5 dəqiqədən sonra"), [5, "Çaydanı söndür"]);
+  assert.deepEqual(t("1,5 saat"), [90, "Vaxt bitdi"]); assert.deepEqual(t("10 dəqiqə sonra: su iç"), [10, "su iç"]);
+  for (const x of ["5 dəqiqəlik video çək", "saat 9 görüş", "20 dekabr", "Video 10 dəqiqə olsun", "0 dəq", "99 saat yuxu", ""]) assert.equal(C.timer(x), null, x);
+});

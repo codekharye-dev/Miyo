@@ -16,7 +16,14 @@ native.onState((next, added, claude, rev) => {
 native.onQuickAdd((url) => {
   if (miniOn) setMini(false);
   if ($("modal").open) $("modal").close(); go("home"); $("capture").value = url; $("capture").focus(); });
-native.onFocus(() => { startFocus(25); openTool("focus"); });
+native.onPetRun((cmd, arg) => {
+  if (cmd === "focus") startFocus(Math.max(1, Math.min(180, +arg || 25)), false, planOf(state.settings.pet?.planId)?.id || null);
+  if (cmd === "rest") startFocus(+arg || 5, true);
+  if (cmd === "focus-stop") stopFocus();
+  if (cmd === "focus-pause") pauseFocus();
+  if (cmd === "today-add") addToday(String(arg).trim().slice(0, 200));
+  if (cmd === "today-tick") { const r = today().find((x) => x.id === arg); if (r) tickToday(r); }
+});
 native.onClip((list) => clipDraw(list));
 native.onShowItem((id) => { if (id === "calendar") { if ($("modal").open) $("modal").close(); return go("calendar"); } if (byId(id)) openItem(id); });
 

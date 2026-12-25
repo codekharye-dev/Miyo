@@ -28,7 +28,7 @@ let win, tray, state, quitting = false, balloonItem = null, updater = null, pet 
 protocol.registerSchemesAsPrivileged([{ scheme: "miyo", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }]);
 
 const show = () => { if (win.isMinimized()) win.restore(); win.show(); win.focus(); };
-function changed(added = 0, claude = null) { const rev = sync.touched(state); data.save(state); win.webContents.send("state", state, added, claude && { added: claude.added, edited: claude.edited, event: claude.event, pet: claude.pet }, rev); }
+function changed(added = 0, claude = null) { const rev = sync.touched(state); data.save(state); win.webContents.send("state", state, added, claude && { added: claude.added, edited: claude.edited, event: claude.event, pet: claude.pet }, rev); pet?.refresh(); }
 async function quickAdd() {
   const copied = (await clipboard.readText().catch(() => "")).trim();
   show();
@@ -48,8 +48,18 @@ function remind() {
   const day = (key) => { const k = Cal.num(key) - Cal.num(today); return k === 0 ? "bu gün" : k === 1 ? "sabah" : `${k} gün sonra`; };
   const body = [...soon.map(({ e, key }) => `${e.title}: ${[day(key), e.time, e.place].filter(Boolean).join(", ")}`), ...due.map((i) => i.title)].join("\n").slice(0, 240);
   balloonItem = due[0]?.id || "calendar";
-  if (!pet?.say(body)) notify(title, body);
+  if (!pet?.say(body, 15e3, [SNOOZE(body)])) notify(title, body);
 }
+const SNOOZE = (text) => ({ text: "10 dəq sonra", cmd: "snooze", arg: text });
+// Pişiyə yazılan "20 dəq çay" kimi qısa taymerlər.
+function petTimers() {
+  const c = state.settings.pet, now = Date.now(), due = (c.timers || []).filter((t) => t.at <= now);
+  if (!due.length) return;
+  c.timers = c.timers.filter((t) => t.at > now); changed();
+  const body = due.map((t) => t.t).join("\n");
+  if (!pet?.say(body, 20e3, [SNOOZE(body)])) notify("Miyo xatırladır", body);
+}
+const addTimer = (t, min) => { const c = state.settings.pet, x = { id: crypto.randomUUID(), t: String(t).slice(0, 200), at: Date.now() + min * 6e4 }; c.timers = [...(c.timers || []), x].slice(-20); return x; };
 // Quraşdırıcısız appda Windows bildirişləri çıxmaya bilər, saat yanındakı balon isə işləyir.
 function notify(title, body) {
   if (WIN) tray.displayBalloon({ title, content: body, iconType: "none" });
@@ -141,29 +151,83 @@ async function openStored(i) {
 
 // ---- Ekrandakı Miyo
 // Qutuya düşən şey: fayl və şəkil Fayllara, link qutuya, mətn ideyalara. Qovluq seçilibsə, hamısı ora.
-async function petKeep({ files, text: raw }, wanted) {
+let lastKeep = null;
+const clipNow = async () => {
+  if (await isHidden()) return null;
+  const text = (await clipboard.readText().catch(() => "")).trim();
+  if (text) return text === secret ? null : { text };
+  for (const i of await clipboard.read().catch(() => [])) if (i.types.includes("image/png")) return { img: async () => new Uint8Array(await (await i.getType("image/png")).arrayBuffer()) };
+  return null;
+};
+async function petKeep({ files, text: raw, clip }, wanted) {
+  if (clip) {
+    const c = await clipNow();
+    if (!c) return { error: "Kopyalanmış heç nə yoxdur." };
+    if (c.img) files = [{ path: "", name: "image.png", bytes: await c.img() }]; else raw = c.text;
+  }
   const plan = state.plans.find((p) => p.id === wanted && !p.done), planId = plan?.id || null, where = (x) => (plan ? `"${plan.name}" qovluğuna düşdü` : `${x} düşdü`);
   if (Array.isArray(files) && files.length) {
     const got = await handlers["store-files"](files), good = got.filter((f) => f.store);
     if (!good.length) return { error: got[0]?.error || "Fayl oxunmadı." };
     const now = new Date(), at = `${String(now.getDate()).padStart(2, "0")}.${String(now.getMonth() + 1).padStart(2, "0")}, ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-    for (const f of good) addItem(state, { type: "file", ...f, title: /^image\.png$/i.test(f.name) ? `Şəkil ${at}` : f.name.replace(/\.[^.]+$/, ""), planId });
+    const made = good.map((f) => addItem(state, { type: "file", ...f, title: /^image\.png$/i.test(f.name) ? `Şəkil ${at}` : f.name.replace(/\.[^.]+$/, ""), planId }));
+    lastKeep = { items: made.map((i) => i.id) };
     changed(0, { pet: good.length > 1 ? `${good.length} fayl` : good[0].name });
-    return { message: `${good.length > 1 ? `${good.length} fayl ` : ""}${where("Fayllar bölməsinə")}` };
+    return { undo: true, message: `${good.length > 1 ? `${good.length} fayl ` : ""}${where("Fayllar bölməsinə")}` };
   }
   const value = String(raw || "").trim().slice(0, 20000), url = /^https?:\/\/\S+$/i.test(value) ? value : "";
   if (!value) return { error: "Boş şeyi saxlamıram." };
+  const line = !url && !value.includes("\n"), soon = line && Cal.timer(value), when = line && !soon && !plan && Cal.parse(value);
+  if (soon) {
+    const t = addTimer(soon.title, soon.min); lastKeep = { timer: t.id, text: value }; changed();
+    return { undo: true, message: `${soon.min < 60 ? `${soon.min} dəqiqə` : `${String(soon.min / 60).replace(".", ",")} saat`} sonra deyəcəm` };
+  }
+  if (when?.found) {
+    const e = Cal.cleanEvent(when); state.events.push(e); lastKeep = { event: e.id, text: value }; changed(0, { pet: e.title });
+    return { undo: true, message: `Təqvimə düşdü: ${Number(e.date.slice(8))} ${Cal.MONTHS[+e.date.slice(5, 7) - 1]}${e.time ? `, ${e.time}` : ""}` };
+  }
   const type = url ? (videoId(url) ? "video" : plan ? "link" : "inbox") : "idea";
   const item = addItem(state, url ? { url, type, planId } : { title: value.split("\n")[0].slice(0, 200), note: value.includes("\n") || value.length > 200 ? value.slice(0, 5000) : "", type, planId });
+  lastKeep = { items: [item.id], text: url ? "" : value };
   changed(0, { pet: url || item.title });
   if (url && !item.title) web.pageTitle(url).then((t) => { const i = state.items.find((x) => x.id === item.id); if (i && !i.title && t) { i.title = t; changed(); } });
-  return { message: where({ video: "Videolara", inbox: "Gələnlərə", idea: "İdeyalara" }[type] || "") };
+  return { undo: true, message: where({ video: "Videolara", inbox: "Gələnlərə", idea: "İdeyalara" }[type] || "") };
 }
+function petUndo() {
+  const k = lastKeep; lastKeep = null;
+  if (!k) return "";
+  if (k.items) state.items = state.items.filter((i) => !k.items.includes(i.id));
+  if (k.event) state.events = state.events.filter((e) => e.id !== k.event);
+  if (k.timer) state.settings.pet.timers = state.settings.pet.timers.filter((t) => t.id !== k.timer);
+  changed();
+  return k.text || "";
+}
+let focusNow = { total: 0 };
+const itemOf = (id) => state.items.find((i) => i.id === id);
+const petInfo = () => {
+  const key = Cal.keyOf(new Date()), hour = new Date().toTimeString().slice(0, 5), t = state.settings.today;
+  return {
+    focus: focusNow, rows: (t?.date === key ? t.rows : (t?.rows || []).filter((r) => !r.done)).slice(0, 20).map(({ id, t: text, done }) => ({ id, t: text, done })),
+    agenda: Cal.agenda(state.events.filter((e) => !e.done), key, 1, state.settings.weekA).filter(({ e }) => !e.time || (e.end || e.time) >= hour).slice(0, 4).map(({ e }) => ({ t: e.title, time: e.time, place: e.place })),
+    recent: state.items.filter((i) => !i.done && i.type !== "note").sort((a, b) => b.created - a.created).slice(0, 12).map((i) => ({ id: i.id, type: i.type, t: (i.title || i.url || i.name || "").slice(0, 120), url: !!i.url })),
+  };
+};
 function startPet() {
   pet = createPet({
-    settings: () => state.settings, plans: () => state.plans.filter((p) => !p.done).slice(0, 40).map(({ id, name }) => ({ id, name })), save: () => changed(), keep: petKeep,
+    settings: () => state.settings, plans: () => state.plans.filter((p) => !p.done).slice(0, 40).map(({ id, name }) => ({ id, name })), info: petInfo, busy: () => focusNow.total > 0, save: () => changed(), keep: petKeep,
     actions: {
-      show, shot, snips, focus: () => { show(); win.webContents.send("start-focus"); }, gone: () => { changed(); notify("Miyo", "Ekrandan getdim. Ayarlardan və ya saatın yanından geri çağıra bilərsən."); },
+      show, shot, snips, undo: petUndo, dragIcon: path.join(__dirname, "icons", "48.png"),
+      // Bu gün siyahısı və fokus pəncərədə yaşayır, pişik ona əmr göndərir.
+      run: (cmd, arg) => {
+        if (cmd === "snooze") { pet.say("Yaxşı, 10 dəqiqədən sonra yenə deyəcəm.", 3000); addTimer(arg, 10); return changed(); }
+        if (cmd === "timer-off") { state.settings.pet.timers = (state.settings.pet.timers || []).filter((t) => t.id !== arg); return changed(); }
+        win.webContents.send("pet-run", cmd, arg);
+      },
+      use: async (id) => { const i = itemOf(id); if (!i) return; if (i.type === "file") { const e = await openStored(i); if (e) pet.say(e); } else if (isWeb(i.url)) shell.openExternal(i.url); else { show(); win.webContents.send("show-item", id); } },
+      copy: (id) => { const i = itemOf(id); if (i) clipboard.writeText(i.url || [i.title, i.note].filter(Boolean).join("\n")); },
+      fileOf: (id) => { const i = itemOf(id), p = i?.type === "file" && data.storePath(i); return p && fs.existsSync(p) ? p : ""; },
+      clip: async () => { const c = await clipNow(); return c && (c.img ? { kind: "image" } : { kind: "text", text: c.text.slice(0, 90) }); },
+      gone: () => { changed(); notify("Miyo", "Ekrandan getdim. Ayarlardan və ya saatın yanından geri çağıra bilərsən."); },
       today: () => { const rows = (state.settings.today?.rows || []).filter((r) => !r.done).slice(0, 8); return rows.length ? rows.map((r) => ({ label: r.t.slice(0, 60).replace(/&/g, "&&"), click: show })) : [{ label: "Bu gün üçün iş yazılmayıb", enabled: false }]; },
     },
   });
@@ -194,7 +258,7 @@ const helperDir = () => app.isPackaged ? path.join(path.dirname(process.execPath
 const handlers = {
   load: () => state,
   // Pəncərə yalnız öz hissəsini yazır; tab tarixçəsinə əsas proses cavabdehdir.
-  save: ({ items, plans, settings, events, snips, rev }) => { const behind = sync.merge(state, { items, plans, settings, events, snips }, rev); if (behind) changed(); else data.save(state); },
+  save: ({ items, plans, settings, events, snips, rev }) => { const behind = sync.merge(state, { items, plans, settings, events, snips }, rev); if (behind) changed(); else { data.save(state); pet?.refresh(); } },
   open: (urls) => { for (const u of urls) if (isWeb(u)) shell.openExternal(u); },
   title: web.pageTitle,
   github: (force) => web.github(state.settings.githubUser, force),
@@ -202,7 +266,8 @@ const handlers = {
   info: () => ({ version: app.getVersion(), changelog: require("./changelog.json"), hasToken: web.hasToken(), claude: !!claudeKey, startup: app.getLoginItemSettings().openAtLogin, win: WIN, mac: process.platform === "darwin" }),
   "update-state": () => updater.state(), "update-check": () => updater.check(), "update-load": () => updater.load(), "update-cancel": () => updater.cancel(), "update-apply": () => updater.apply(),
   shot, hide: () => win.hide(),
-  "pet-on": (on) => { state.settings.pet.on = !!on; data.save(state); if (on) pet.show(); else pet.hide(); }, "pet-look-again": () => pet?.refresh(),
+  "focus-now": (f) => { focusNow = f; pet?.refresh(); },
+  "pet-on": (on) => { state.settings.pet.on = !!on; data.save(state); if (on) pet.show(); else pet.hide(); }, "pet-look-again": () => pet?.refit(),
   quit: () => app.quit(),
   "claude-access": claudeAccess, "claude-install": claudeInstall,
   "helper-folder": () => shell.openPath(helperDir()),
@@ -216,7 +281,7 @@ const handlers = {
   "pack-store": (list) => { let room = 60e6; const out = {}; for (const i of list) { const p = data.storePath(i); if (!p || !fs.existsSync(p) || i.size > room) continue; room -= i.size; out[i.store] = { name: i.name, b64: fs.readFileSync(p).toString("base64") }; } return out; },
   "unpack-store": (map) => { for (const [id, f] of Object.entries(map || {})) { const p = data.storePath({ store: id, name: f?.name }); if (!p || fs.existsSync(p)) continue; fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, Buffer.from(String(f.b64), "base64")); } },
   "save-file": (bytes, ext) => data.saveFile(bytes, ext),
-  "save-as": saveAs, "save-many": saveMany, mini, notify, rates: web.rates,
+  "save-as": saveAs, "save-many": saveMany, mini, notify: (title, body, buttons) => { if (!pet?.say(`${title}\n${body}`, 15e3, buttons || [])) notify(title, body); }, rates: web.rates,
   "pack-files": (names) => Object.fromEntries(names.filter(isFile).map((n) => [n, path.join(data.files(), n)]).filter(([, p]) => fs.existsSync(p)).map(([n, p]) => [n, fs.readFileSync(p).toString("base64")])),
   "unpack-files": (map) => {
     fs.mkdirSync(data.files(), { recursive: true });
@@ -243,7 +308,7 @@ takeOver(app).then((mine) => {
   app.on("will-quit", () => globalShortcut.unregisterAll());
   app.whenReady().then(() => {
     state = data.load();
-    state.settings.pet = { on: true, edge: "bottom", x: 0.72, walk: true, planId: "", ...state.settings.pet };
+    state.settings.pet = { on: true, edge: "bottom", x: 0.72, walk: true, planId: "", size: "s", ...state.settings.pet };
     sync.start(state);
     data.dailyBackup();
     data.save(state);
@@ -310,7 +375,8 @@ takeOver(app).then((mine) => {
     globalShortcut.register("Control+Alt+S", quickAdd);
     globalShortcut.register("Control+Alt+X", shot);
     globalShortcut.register("Control+Alt+V", snips);
-    setInterval(remind, 20e3);
+    globalShortcut.register("Control+Alt+M", () => { if (!pet?.summon()) quickAdd(); });
+    setInterval(remind, 20e3); setInterval(petTimers, 1000);
     updater = createUpdater({ get: (url, o) => net.fetch(url, o), version: app.getVersion(), electron: process.versions.electron, dir: path.join(data.dir(), "update"), appDir: path.dirname(process.execPath), can: WIN && app.isPackaged, send: (s) => { if (!win.isDestroyed()) win.webContents.send("update", s); }, quit: () => app.quit() });
     const lookForUpdate = () => { if (state.settings.autoUpdate !== false) updater.check(); };
     setTimeout(lookForUpdate, 8e3);

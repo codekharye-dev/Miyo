@@ -36,3 +36,4 @@ input.goal{background:none;border-color:#0000;color:var(--soft);padding:4px 6px;
 .view{display:grid;place-items:center;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:var(--card);box-shadow:0 0 0 1px var(--line)}.view img{width:100%;height:100%;object-fit:cover;transition:transform .2s}.shotcard:hover .view{box-shadow:0 0 0 2px var(--go)}
 .fav.pic img{object-fit:cover}
 .petrow{align-items:flex-start;gap:12px;background:var(--well);border-radius:12px;padding:13px 15px;margin-bottom:24px}.petrow strong{display:block;font-weight:600}.petrow small{color:var(--soft);font-size:12.5px}
+.petrow>span{flex:1}.petsize{width:auto;align-self:center;flex:none}

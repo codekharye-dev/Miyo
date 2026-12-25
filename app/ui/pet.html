@@ -2,7 +2,13 @@
 <html lang="az"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
 <title>Miyo pişiyi</title><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="pet.css"></head>
-<body><div id="bubble" hidden></div>
-<form id="ask" hidden><strong id="q">Qutuma nə qoyum?</strong><input id="in" autocomplete="off" placeholder="Ctrl+V bas və ya yaz" aria-label="Yaz və ya yapışdır"><label>Hara <select id="to"></select></label></form>
+<body><div id="bubble" hidden><p id="said"></p><div id="acts"></div></div>
+<div id="panel" hidden>
+  <div id="tabs" role="tablist"></div>
+  <form id="ask"><strong id="q"></strong><button type="button" id="undo" hidden>Geri al</button>
+    <input id="in" autocomplete="off" placeholder="Ctrl+V bas və ya yaz" aria-label="Yaz və ya yapışdır"><p id="hint"></p>
+    <button type="button" id="clip" hidden></button><label>Hara <select id="to"></select></label></form>
+  <div id="page" hidden></div>
+</div>
 <div id="cat" role="button" tabindex="0" aria-label="Miyo"></div>
-<script src="../lib/model.js"></script><script src="wear.js"></script><script src="pet.js"></script></body></html>
+<script src="../lib/model.js"></script><script src="../lib/calendar.js"></script><script src="icons.js"></script><script src="wear.js"></script><script src="pet.js"></script></body></html>

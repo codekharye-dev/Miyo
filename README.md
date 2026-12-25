@@ -15,7 +15,7 @@
 - **Tabları qrup-qrup ayırır.** Brauzerdə `Alt+Shift+S` bas: ikisini bir qovluğa, ikisini bir ideyaya, birini daimi yerə göndər. Saxlanılan tablar bağlanır. Səhifədə mətn seçib sağ klik etsən, mənbəsi ilə birlikdə nota düşür.
 - **Miyo-nun otağı.** Ana səhifədə günün vaxtına görə dəyişən pəncərə, hər gün girdiyin saytların rəfi və bu günün işləri var. Bitirdiyin hər iş həftəyə pəncə izi qoyur və Miyo-ya yeni geyim açır. Dörd otaq rəngi, hərəsinin açıq və tünd görünüşü.
 - **Sürüşdür, yerinə düşsün.** Linki, ideyanı, videonu və ya notu tutub qovluğa, bölməyə və ya "Bu gün" siyahısına at.
-- **Miyo ekranında gəzir.** Sol klik edəndə qutusunu uzadır: Ctrl+V bas və ya sürüşdür, şəkil, fayl, link və ya mətn yerinə düşsün. Sağ klik menyu açır, iki klik appı. Tutub ekranın yuxarısına və ya aşağısına qoya bilərsən.
+- **Miyo ekranında gəzir.** Sol klik və ya `Ctrl+Alt+M` qutusunu açır: Ctrl+V bas və ya sürüşdür, şəkil, fayl, link və mətn yerinə düşsün. "20 dəq çay" yazsan xatırladır, "sabah 14:00 lab" yazsan təqvimə qoyur. Bu günün işləri, son atılanlar və fokus taymeri də oradadır. Siçan çarxı ölçüsünü dəyişir, sağ klik menyu, iki klik appı açır.
 - **Qovluqlar.** Hər qovluq bir iş masasıdır: bir ideyanın faylları, şəkilləri, linkləri, notları, kiçik kağızları və görüləcək işləri yanaşı durur. İstədiyin yerə çəkirsən, içində qovluq açırsan.
 - **Fayllar.** Miyo-ya atdığın bütün şəkil və sənədlər günlərə görə.
 - **İdeyalar.** Bir fikrə bir neçə link bağlanır. Köhnə ideyaları Miyo özü yada salır.

@@ -49,23 +49,28 @@ async function pet(m) {
   const p = await connect("pet.html"), box = () => p.run("[screenX, screenY, innerWidth, innerHeight, screen.availHeight + screen.availTop]"), disk = () => JSON.parse(fs.readFileSync(path.join(data, "data.json")));
   await until(() => p.run("!!document.querySelector('#cat svg')"), 20, "pişik çəkilmədi");
   await m.run("state.settings.welcomed = true; if ($('modal').open) $('modal').close(); state.settings.pet.walk = false; persist()"); await sleep(400);
-  let b = await box(); ok(`pişik ekranın altındadır (${b})`, b[2] === 150 && Math.abs(b[1] + b[3] - b[4]) <= 1);
+  let b = await box(); ok(`pişik ekranın altındadır (${b})`, b[2] === 83 && Math.abs(b[1] + b[3] - b[4]) <= 1);
   await p.run("pet.show()"); await sleep(1500);
   const top = path.join(tmp, "top.ps1");
   fs.writeFileSync(top, `Add-Type 'using System;using System.Runtime.InteropServices;public class W{[StructLayout(LayoutKind.Sequential)]public struct P{public int X,Y;}[StructLayout(LayoutKind.Sequential)]public struct R{public int L,T,Rt,B;}[DllImport("user32.dll")]public static extern IntPtr WindowFromPoint(P p);[DllImport("user32.dll")]public static extern IntPtr GetAncestor(IntPtr h,uint f);[DllImport("user32.dll")]public static extern bool GetWindowRect(IntPtr h,out R r);[DllImport("user32.dll")]public static extern int GetWindowLong(IntPtr h,int i);}'
-$p=New-Object W+P; $p.X=${b[0] + 75}; $p.Y=${b[1] + 90}; $h=[W]::GetAncestor([W]::WindowFromPoint($p),2); $r=New-Object W+R; [void][W]::GetWindowRect($h,[ref]$r); "$($r.Rt-$r.L) $([W]::GetWindowLong($h,-20) -band 8)"`);
-  const on = execSync(`powershell -NoProfile -ExecutionPolicy Bypass -File "${top}"`).toString().trim(); ok(`pişik pəncərələrin üstündədir (${on})`, on === "150 8");
-  await p.run("pet.toggle()"); await sleep(900); b = await box(); ok(`qutusunu uzadır (${b})`, b[2] === 330 && Math.abs(b[1] + b[3] - b[4]) <= 1 && await p.run("!$('ask').hidden"));
+$p=New-Object W+P; $p.X=${b[0] + 41}; $p.Y=${b[1] + 50}; $h=[W]::GetAncestor([W]::WindowFromPoint($p),2); $r=New-Object W+R; [void][W]::GetWindowRect($h,[ref]$r); "$($r.Rt-$r.L) $([W]::GetWindowLong($h,-20) -band 8)"`);
+  const on = execSync(`powershell -NoProfile -ExecutionPolicy Bypass -File "${top}"`).toString().trim(); ok(`pişik pəncərələrin üstündədir (${on})`, on === "83 8");
+  await p.run("pet.toggle()"); await sleep(900); b = await box(); ok(`qutusunu uzadır (${b})`, b[2] === 330 && Math.abs(b[1] + b[3] - b[4]) <= 1 && await p.run("!$('panel').hidden"));
   ok("yazı sahəsi hazırdır", await p.run("document.hasFocus() && document.activeElement.id === 'in'"));
   const ps = path.join(tmp, "s.ps1"), jpg = path.join(tmp, "s.jpg");
-  fs.writeFileSync(ps, `Add-Type -A System.Windows.Forms,System.Drawing; $b=New-Object Drawing.Bitmap 420,430; [Drawing.Graphics]::FromImage($b).CopyFromScreen(${b[0] - 45},${b[4] - 400},0,0,$b.Size); $b.Save("${jpg}",[Drawing.Imaging.ImageFormat]::Jpeg)`);
+  fs.writeFileSync(ps, `Add-Type -A System.Windows.Forms,System.Drawing; $b=New-Object Drawing.Bitmap 420,520; [Drawing.Graphics]::FromImage($b).CopyFromScreen(${b[0] - 45},${b[4] - 490},0,0,$b.Size); $b.Save("${jpg}",[Drawing.Imaging.ImageFormat]::Jpeg)`);
   try { execSync(`powershell -NoProfile -ExecutionPolicy Bypass -File "${ps}"`); console.log(`PET64 ${fs.readFileSync(jpg).toString("base64")}`); } catch (e) { console.log("ekran çəkilmədi", e.message); }
   await p.run("keep(pet.keepFiles([new File(['salam'], 'ssenari.txt')]))"); console.log("pişik deyir:", await p.run("$('q').textContent")); ok("fayl saxlanır", disk().items.some((i) => i.type === "file" && fs.readFileSync(path.join(data, "store", i.store, i.name), "utf8") === "salam"));
   await p.run("busy = false; keep(pet.keepText('https://youtu.be/dQw4w9WgXcQ'))"); ok("link videolara düşür", disk().items.some((i) => i.type === "video"));
-  await p.run("pet.close()"); await sleep(600); ok("qutu yığılır", (await box())[2] === 150);
+  await p.run("busy = false; keep(pet.keepText('1 dəq çay'))"); ok("taymer qurulur", disk().settings.pet.timers?.[0]?.t === "çay");
+  await p.run("pet.run('today-add', 'Zal')"); await sleep(700); ok("bu günə yazılır", disk().settings.today.rows.some((r) => r.t === "Zal"));
+  await p.run("pet.close()"); await sleep(600); ok("qutu yığılır", (await box())[2] === 83);
   const cur = (x, y) => execSync(`powershell -NoProfile -Command "Add-Type -A System.Windows.Forms; [Windows.Forms.Cursor]::Position = New-Object Drawing.Point ${x},${y}"`);
-  b = await box(); cur(b[0] + 75, b[1] + 90); await p.run(`pet.grab(${b[0] + 75}, ${b[1] + 90})`); cur(b[0] + 10, 160); await sleep(400); await p.run("pet.drop()"); await sleep(900);
+  b = await box(); cur(b[0] + 41, b[1] + 50); await p.run(`pet.grab(${b[0] + 41}, ${b[1] + 50})`); cur(b[0] + 10, 160); await sleep(400); await p.run("pet.drop()"); await sleep(900);
   b = await box(); ok(`sürükləyəndə yuxarı qalxır (${b})`, b[1] <= 1 && disk().settings.pet.edge === "top");
+  await until(async () => (await p.run("$('bubble').hidden ? '' : $('said').textContent")) === "çay", 70, "taymer danışmadı"); ok("vaxtı çatanda deyir", true);
+  await p.run("pet.hush()"); await sleep(500);
+  await p.run("pet.size(true)"); await sleep(500); ok("böyüyür", (await box())[2] === 113); await p.run("pet.size(false)"); await sleep(500);
   await m.run("state.items = state.items.filter((i) => !['file', 'video'].includes(i.type)); persist()");
 }
 async function update(m) {
