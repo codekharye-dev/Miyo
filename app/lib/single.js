@@ -18,10 +18,11 @@ async function takeOver(app) {
   const mine = app.getVersion();
   if (app.requestSingleInstanceLock({ version: mine })) return true;
   const other = await runningVersion();
-  if (!other || !newer(mine, other)) return false;
-  // Yeni versiyalar xahişlə özü bağlanır, köhnələr isə bilmir.
+  if (other && !newer(mine, other)) return false;
+  // Yeni versiyalar xahişlə özü bağlanır (cavab da verməyə bilər, çünki artıq bağlanır), köhnələr isə bilmir.
   for (let n = 0; n < 8; n++) { await sleep(400); if (app.requestSingleInstanceLock({ version: mine })) return true; }
-  if (process.platform !== "win32" || !app.isPackaged) return false;
+  // Cavab verməyən Miyo zorla bağlanmır.
+  if (!other || process.platform !== "win32" || !app.isPackaged) return false;
   try { execFileSync(path.join(process.env.SystemRoot || "C:\\Windows", "System32", "taskkill.exe"), ["/F", "/IM", path.basename(process.execPath), "/FI", `PID ne ${process.pid}`], { windowsHide: true, stdio: "ignore", timeout: 10e3 }); } catch {}
   // Bu prosesin köməkçiləri də bağlandığı üçün təmiz açılış lazımdır.
   await sleep(800);
