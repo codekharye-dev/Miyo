@@ -8,6 +8,8 @@
 
 ![Otaq rəngləri](docs/otaqlar.png)
 
+![Təqvim, dərs cədvəli və hazır mətnlər](docs/teqvim.png)
+
 ## Nə edir
 
 - **Tabları qrup-qrup ayırır.** Brauzerdə `Alt+Shift+S` bas: ikisini bir plana, ikisini bir ideyaya, birini daimi yerə göndər. Saxlanılan tablar bağlanır. Səhifədə mətn seçib sağ klik etsən, mənbəsi ilə birlikdə nota düşür.
@@ -21,6 +23,9 @@
 - **Notlar.** 12 metod: sərbəst, şəkilli izah, Cornell, fikir xəritəsi, video notu, eskiz, siyahı, səsli not, Feynman, 6 sual, vacib və təcili, müqayisə. Hər birinin üç addımlıq şəkilli izahı var.
 - **AI ilə imtahana hazırlıq.** Cornell notunda mühazirədən sual-cavab hazırlayır, boş cavabları doldurur, yazdığın cavabları yoxlayır və zəif yerləri təkrar etdirir. API açarı və ödəniş yoxdur: Miyo sorğunu kopyalayır, sən onu öz Claude, ChatGPT və ya Gemini söhbətinə yapışdırırsan, cavabı kopyalayanda Miyo özü götürür. Kompüterində [Ollama](https://ollama.com) varsa, model birbaşa Miyo-nun içində işləyir.
 - **Claude qoşması (istəyə görə).** Claude masaüstü appında "bunu Miyo-ya not al" deyirsən, o da uyğun metodu seçib notu yazır, link və ideya saxlayır, plan qurur, qeydlərində axtarır. Heç nə silə bilmir. Miyo-da Ayarlar > Claude bölməsində icazə verib **Claude-a əlavə et** bas.
+- **Təqvim.** "Hər cümə axşamı 09:00-10:20 Şəbəkələr" yaz, Miyo günü, saatı və təkrarı özü oxuyur. İmtahana, təhvilə və sınaq müddətinin bitməsinə neçə gün qaldığını göstərir, vaxtında xəbər verir. Üst və alt həftəni tanıyan dərs cədvəli var, hamısı bir faylla telefonun təqviminə köçür.
+- **Hazır mətnlər.** Promptlar, həştəqlər, məktublar. `{mövzu}` kimi yerləri kopyalayanda soruşur. Başqa proqramda `Ctrl+Alt+V` bas, mətni seç, yapışdır.
+- **Ekran şəkli.** `Ctrl+Alt+X`, sahəni seç, üstündə ox və nömrə çək, kopyala və ya nota qoy.
 - **Alətlər.** Fokus taymeri, hesablama və vahid çevirmə, valyuta, QR kod, şəkil kiçiltmə, PDF yığma, mətn təmizləmə, rəng götürmə, parol, kopyalama tarixçəsi, təsadüfi seçim. Fayllar kompüterdən çıxmır.
 - **GitHub (istəyə görə).** Developersənsə, profilin, repoların və son hərəkətlərin ayrıca bölmə olur. Deyilsənsə, heç görünmür.
 

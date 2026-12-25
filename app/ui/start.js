@@ -8,14 +8,14 @@ native.onState((next, added, claude) => {
   if (note || plan) later();
   if (theirs && [noteOpen, planOpen].includes(theirs) && !$("modal").open) render();
   else if (typing() || noteOpen || toolOpen) { drawSide(); drawBulk(); } else render();
-  if (claude) { hop(); const i = byId(claude.added || theirs), n = i ? label(i) : planOf(theirs)?.name || ""; return toast(`Claude ${claude.added ? "əlavə etdi" : "yenilədi"}: ${n}`, claude.added && (() => { state.items = state.items.filter((x) => x.id !== claude.added); if (noteOpen === claude.added) noteOpen = null; commit(); })); }
+  if (claude) { hop(); const i = byId(claude.added || theirs), n = claude.event || (i ? label(i) : planOf(theirs)?.name || ""); return toast(`Claude ${claude.added || claude.event ? "əlavə etdi" : "yenilədi"}: ${n}`, claude.added && (() => { state.items = state.items.filter((x) => x.id !== claude.added); if (noteOpen === claude.added) noteOpen = null; commit(); })); }
   if (added) { hop(); toast(`Brauzerdən ${added} şey gəldi`); }
 });
 native.onQuickAdd((url) => {
   if (miniOn) setMini(false);
   if ($("modal").open) $("modal").close(); go("home"); $("capture").value = url; $("capture").focus(); });
 native.onClip((list) => clipDraw(list));
-native.onShowItem((id) => { if (byId(id)) openItem(id); });
+native.onShowItem((id) => { if (id === "calendar") { if ($("modal").open) $("modal").close(); return go("calendar"); } if (byId(id)) openItem(id); });
 
 addEventListener("keydown", (e) => {
   if (!(e.ctrlKey || e.metaKey)) { if (e.key === "Escape" && itemOpen && !$("modal").open) closeDrawer(); return; }

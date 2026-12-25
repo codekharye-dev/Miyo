@@ -1,13 +1,14 @@
 const { app } = require("electron");
 const fs = require("fs");
 const path = require("path");
+const Cal = require("./calendar.js");
 const { cleanItem, cleanPlan, migrate, filesIn, isFile } = require("./model.js");
 
 const dir = () => app.getPath("userData");
 const file = () => path.join(dir(), "data.json");
 const backups = () => path.join(dir(), "backups");
-const DEFAULTS = { theme: "system", github: false, githubUser: "", history: true, welcomed: false, clipboard: false, colors: [], ai: "claude", room: "lavanda", wear: "", today: { date: "", rows: [] }, paws: {} };
-const blank = () => ({ version: 2, items: [], plans: [], settings: { ...DEFAULTS }, sessions: [], live: null, helperSeen: 0 });
+const DEFAULTS = { theme: "system", github: false, githubUser: "", history: true, welcomed: false, clipboard: false, colors: [], ai: "claude", room: "lavanda", wear: "", today: { date: "", rows: [] }, paws: {}, weekA: "" };
+const blank = () => ({ version: 2, items: [], plans: [], events: [], snips: [], settings: { ...DEFAULTS }, sessions: [], live: null, helperSeen: 0 });
 
 const json = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
 
@@ -15,7 +16,7 @@ function load() {
   if (fs.existsSync(file())) {
     try {
       const d = json(file());
-      return { ...blank(), ...d, settings: { ...DEFAULTS, ...d.settings }, items: d.items.map(cleanItem), plans: d.plans.map(cleanPlan) };
+      return { ...blank(), ...d, settings: { ...DEFAULTS, ...d.settings }, items: d.items.map(cleanItem), plans: d.plans.map(cleanPlan), events: (d.events || []).map(Cal.cleanEvent), snips: (d.snips || []).map(Cal.cleanSnip) };
     } catch {
       // Zədələnmiş faylın üstünə yazılmır, kənara qoyulur.
       fs.renameSync(file(), `${file()}.zedeli-${Date.now()}`);

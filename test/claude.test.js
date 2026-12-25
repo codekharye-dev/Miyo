@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { run, names } = require("../app/lib/claude.js");
 const { toMarkdown } = require("../app/lib/notes.js");
-const blank = () => ({ items: [], plans: [] });
+const blank = () => ({ items: [], plans: [], events: [], snips: [], settings: {} });
 const md = (s) => toMarkdown(s.items[0].method, s.items[0].body);
 
 test("Claude hər metodla dolu not yazır", () => {
@@ -34,4 +34,11 @@ test("əlavə etmək köhnəni saxlayır, axtarış və plan işləyir", () => {
   run(s, "miyo_update", { id, done: true });
   assert.equal(run(s, "miyo_search", { query: "dns" }).data.total, 0);
   assert.ok(!names.some((n) => /delete|sil/.test(n)));
+});
+test("Claude təqvimə yazır və oxuyur", () => {
+  const s = blank();
+  run(s, "miyo_add_event", { title: "Fizika", kind: "lesson", date: "2027-01-05", time: "11:10", repeat: "upper_week" });
+  assert.equal(s.events[0].half, "ust");
+  assert.equal(run(s, "miyo_agenda", { from: "2027-01-01", days: 28 }).data.events.length, 2);
+  assert.throws(() => run(s, "miyo_add_event", { title: "x", date: "sabah" }));
 });

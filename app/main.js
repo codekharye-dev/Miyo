@@ -7,7 +7,11 @@ const data = require("./lib/data.js");
 const web = require("./lib/web.js");
 const { serve } = require("./lib/server.js");
 const local = require("./lib/local.js");
+const Cal = require("./lib/calendar.js");
+const { takeShot } = require("./lib/shot.js");
 
+// Gün sahələri gün/ay/il ardıcıllığı ilə görünsün.
+app.commandLine.appendSwitch("lang", "en-GB");
 const WIN = process.platform === "win32";
 const icon = path.join(__dirname, "icons", WIN ? "icon.ico" : "128.png");
 let win, tray, state, quitting = false, balloonItem = null, fullBounds = null, clips = [], clipTimer = null, clipTurn = 0, lastClip = "", secret = "";
@@ -16,23 +20,26 @@ let win, tray, state, quitting = false, balloonItem = null, fullBounds = null, c
 protocol.registerSchemesAsPrivileged([{ scheme: "miyo", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }]);
 
 const show = () => { if (win.isMinimized()) win.restore(); win.show(); win.focus(); };
-function changed(added = 0, claude = null) { data.save(state); win.webContents.send("state", state, added, claude && { added: claude.added, edited: claude.edited }); }
+function changed(added = 0, claude = null) { data.save(state); win.webContents.send("state", state, added, claude && { added: claude.added, edited: claude.edited, event: claude.event }); }
 async function quickAdd() {
   const copied = (await clipboard.readText().catch(() => "")).trim();
   show();
   win.webContents.send("quick-add", isWeb(copied) ? copied : "");
 }
+const snips = () => { show(); win.webContents.send("snips"); };
 const overlay = () => ({ color: "#00000000", symbolColor: nativeTheme.shouldUseDarkColors ? "#D9D5E6" : "#2A2438", height: 40 });
 const paintBar = () => { if (process.platform !== "darwin") win.setTitleBarOverlay(overlay()); };
 
 function remind() {
-  const due = state.items.filter((i) => i.remindAt && i.remindAt <= Date.now() && !i.done);
-  if (!due.length) return;
+  const now = Date.now(), due = state.items.filter((i) => i.remindAt && i.remindAt <= now && !i.done);
+  const soon = Cal.alerts(state.events, now, state.settings.weekA), today = Cal.keyOf(new Date(now));
+  if (!due.length && !soon.length) return;
   for (const i of due) i.remindAt = null;
   changed();
-  const title = due.length > 1 ? `Miyo ${due.length} şeyi xatırladır` : "Miyo xatırladır";
-  const body = due.map((i) => i.title).join("\n").slice(0, 240);
-  balloonItem = due[0].id;
+  const n = due.length + soon.length, title = n > 1 ? `Miyo ${n} şeyi xatırladır` : "Miyo xatırladır";
+  const day = (key) => { const k = Cal.num(key) - Cal.num(today); return k === 0 ? "bu gün" : k === 1 ? "sabah" : `${k} gün sonra`; };
+  const body = [...soon.map(({ e, key }) => `${e.title}: ${[day(key), e.time, e.place].filter(Boolean).join(", ")}`), ...due.map((i) => i.title)].join("\n").slice(0, 240);
+  balloonItem = due[0]?.id || "calendar";
   notify(title, body);
 }
 // Quraşdırıcısız appda Windows bildirişləri çıxmaya bilər, saat yanındakı balon isə işləyir.
@@ -129,17 +136,23 @@ async function claudeInstall() {
   return "";
 }
 
+async function shot() {
+  const seen = win.isVisible() && !win.isMinimized(), png = await takeShot(win);
+  if (png !== undefined) { show(); win.webContents.send("shot", png); } else if (seen) show();
+}
+
 const helperDir = () => app.isPackaged ? path.join(path.dirname(process.execPath), "extension") : path.join(__dirname, "..", "extension");
 
 const handlers = {
   load: () => state,
   // Pəncərə yalnız öz hissəsini yazır; tab tarixçəsinə əsas proses cavabdehdir.
-  save: ({ items, plans, settings }) => { Object.assign(state, { items, plans, settings }); data.save(state); },
+  save: ({ items, plans, settings, events, snips }) => { Object.assign(state, { items, plans, settings, events, snips }); data.save(state); },
   open: (urls) => { for (const u of urls) if (isWeb(u)) shell.openExternal(u); },
   title: web.pageTitle,
   github: (force) => web.github(state.settings.githubUser, force),
   "set-token": (t) => { try { web.setToken(String(t || "").trim()); return ""; } catch (e) { return e.message; } },
   info: () => ({ version: app.getVersion(), hasToken: web.hasToken(), claude: !!claudeKey, startup: app.getLoginItemSettings().openAtLogin, win: WIN, mac: process.platform === "darwin" }),
+  shot, hide: () => win.hide(),
   "claude-access": claudeAccess, "claude-install": claudeInstall,
   "helper-folder": () => shell.openPath(helperDir()),
   "backup-folder": () => { fs.mkdirSync(data.backups(), { recursive: true }); return shell.openPath(data.backups()); },
@@ -209,12 +222,16 @@ else {
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: "Miyo-nu aç", click: show },
       { label: "Tez saxla (Ctrl+Alt+S)", click: quickAdd },
+      { label: "Ekran şəkli (Ctrl+Alt+X)", click: shot },
+      { label: "Hazır mətnlər (Ctrl+Alt+V)", click: snips },
       { type: "separator" },
       { label: "Çıxış", click: () => app.quit() },
     ]));
     tray.on("click", show);
     tray.on("balloon-click", openReminded);
     globalShortcut.register("Control+Alt+S", quickAdd);
+    globalShortcut.register("Control+Alt+X", shot);
+    globalShortcut.register("Control+Alt+V", snips);
     setInterval(remind, 20e3);
     serve(() => state, changed, (port) => dialog.showErrorBox("Miyo", `${port} portu məşğuldur, brauzer köməkçisi işləməyəcək.`), () => claudeKey);
   });

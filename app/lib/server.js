@@ -33,7 +33,7 @@ function serve(getState, changed, onError, claudeKey) {
       try {
         const data = JSON.parse(body || "{}");
         if (byClaude) {
-          try { const r = claude.run(state, data.name, data.args); if (r.added || r.edited) changed(r.added ? 1 : 0, r); return reply(200, r.data); }
+          try { const r = claude.run(state, data.name, data.args); if (r.added || r.edited || r.event) changed(r.added ? 1 : 0, r); return reply(200, r.data); }
           catch (e) { return reply(422, { error: e.message }); }
         }
         const first = !state.helperSeen;

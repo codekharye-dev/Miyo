@@ -1,0 +1,73 @@
+/* Növlərin rəngi bütün səhifələrdə eynidir */
+.k-lesson{--k:light-dark(#2F6FB0,#82B8EC)}.k-exam{--k:light-dark(#B3324E,#FF8FA5)}.k-due{--k:light-dark(#A85A12,#F0AE68)}.k-pay{--k:light-dark(#2A7567,#6FCDB6)}.k-other{--k:light-dark(#75499E,#C8A0EE)}.k-bell{--k:light-dark(#645D78,#A9A2BD)}
+.split{height:12px;flex:none}
+.ktag{background:color-mix(in srgb,var(--k) 16%,var(--card));color:var(--k);border-radius:5px;padding:1px 8px;font-weight:600}
+.kdot{width:10px;height:10px;border-radius:3px;background:var(--k);flex:none;margin:0 3px 0 2px}
+
+/* Bir sətirlə yazmaq */
+.calin{margin-bottom:26px}
+.calin input{min-height:48px;font-size:16px;background:var(--card);padding:0 16px}.calin .btn{min-height:48px;padding:0 18px}
+.reads{display:flex;flex-wrap:wrap;align-items:center;gap:5px 13px;min-height:28px;margin:9px 2px 0}
+.reads button{color:var(--go);font-weight:500;border-radius:4px}.reads button:hover{text-decoration:underline}
+
+/* Divar təqvimi. Miyo arxasından baxır. */
+.calpage{display:grid;grid-template-columns:minmax(0,1fr) 292px;gap:26px;align-items:start}
+.wallcal{position:relative;margin-top:50px}
+.cat.peeker{position:absolute;right:150px;top:-72px}
+.caltop{position:relative;display:flex;align-items:center;justify-content:space-between;background:var(--go);color:var(--on-go);border-radius:12px 12px 0 0;padding:20px 14px 14px 22px}
+.caltop h2{font-size:23px;font-weight:600}.caltop h2 span{font-weight:400;margin-left:10px;opacity:.8}
+.caltop .ib{color:inherit}.caltop .ib:hover{background:color-mix(in srgb,var(--on-go) 18%,transparent)}
+.tonow{border:1px solid currentColor;border-radius:7px;padding:4px 11px;font-weight:500}
+.ring{position:absolute;top:-10px;left:56px;width:11px;height:25px;border-radius:6px;background:var(--box);box-shadow:inset -3px 0 0 var(--box-side)}.ring+.ring{left:auto;right:56px}
+.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);border-radius:0 0 12px 12px;overflow:hidden;box-shadow:0 5px 0 -1px var(--well),0 6px 0 var(--line)}
+.wd{background:var(--card);text-align:center;font-weight:600;font-size:12.5px;color:var(--soft);padding:8px 0 5px}
+.cell{background:var(--card);min-height:86px;padding:6px;display:flex;flex-direction:column;align-items:stretch;gap:3px;justify-content:flex-start;position:relative}
+.cell:hover{background:var(--well)}.cell.out{background:var(--well)}.cell.out .dn{opacity:.55}
+.dn{width:26px;height:26px;display:grid;place-items:center;border-radius:50%;font-weight:600;font-variant-numeric:tabular-nums}
+.past .dn{color:var(--soft)}.now>.dn{background:var(--go);color:var(--on-go)}
+.cell[aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--box)}.cell:focus-visible{outline-offset:-3px}
+.chip{font-size:11.5px;line-height:18px;font-weight:600;border-radius:4px;padding:0 6px;background:color-mix(in srgb,var(--k) 16%,var(--card));color:var(--k);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip.done{text-decoration:line-through;opacity:.6}.past .chip{opacity:.8}.moreof{font-size:11.5px;color:var(--soft);padding-left:6px}
+.calside{display:grid;gap:30px;margin-top:50px}
+.daybox{background:var(--card);border-radius:12px;padding:16px 16px 18px;display:grid;gap:9px}
+.evrow{display:flex;align-items:center;gap:4px;border-left:4px solid var(--k);background:var(--well);border-radius:3px 9px 9px 3px;padding:9px 7px 9px 12px}
+.evrow>button.grow{display:flex;gap:12px}.evrow.k-bell{gap:12px}
+.when{width:44px;flex:none;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.35}
+.evrow small,.comerow small{display:block;color:var(--soft);font-size:12.5px;font-weight:400}.evrow strong,.comerow strong{display:block;font-weight:600;overflow-wrap:anywhere;line-height:1.35}
+.evrow.done strong{text-decoration:line-through;color:var(--soft)}
+.coming h2{margin-bottom:12px}.comerow{display:flex;align-items:center;gap:13px;width:100%;padding:6px;margin-left:-6px;border-radius:10px}.comerow:hover{background:var(--go-wash)}
+.leaf{width:44px;flex:none;border-radius:7px;overflow:hidden;background:var(--card);text-align:center;box-shadow:0 2px 0 var(--line)}
+.leaf i{display:block;font:600 11px/17px Onest;background:var(--k);color:light-dark(#fff,#1B1824)}.leaf b{display:block;font:600 17px/29px Unbounded}
+@media (max-width:1080px){.calpage{grid-template-columns:1fr}.calside{margin-top:0;grid-template-columns:1fr 1fr;align-items:start}}
+
+/* Dərs cədvəli */
+.tthead{margin-bottom:18px;gap:12px}.swap{color:var(--go);font-weight:500}.swap:hover{text-decoration:underline}
+.tt{display:grid;grid-template-columns:repeat(var(--days),minmax(0,1fr));gap:9px;align-items:start}
+.ttday{background:var(--side);border-radius:12px;padding:12px 8px 8px;display:grid;gap:8px;min-height:300px;align-content:start}
+.ttday h3{margin:0 4px 2px;font:600 13px/1.35 Onest;color:var(--soft);min-height:35px}.ttday.now{background:var(--go-wash)}.ttday.now h3{color:var(--ink)}
+.lesson{display:grid;gap:3px;background:var(--card);border-radius:4px 9px 9px 4px;border-left:5px solid var(--lc);padding:10px 9px;overflow-wrap:anywhere;transition:transform .15s}
+.lesson:hover{transform:translateY(-2px)}.lesson .t{font-size:12.5px;font-weight:600;color:var(--soft);font-variant-numeric:tabular-nums}.lesson strong{font-weight:600;line-height:1.35}.lesson small{color:var(--soft);font-size:12.5px}
+.lesson .half{justify-self:start;background:var(--well);border-radius:4px;padding:0 6px}
+.lesson.live{background:var(--box);color:var(--box-ink)}.lesson.live :is(.t,small){color:inherit}.lesson.live .half{background:#FFFDF966}
+.addles{display:grid;place-items:center;height:34px;border-radius:8px;border:1.5px dashed var(--line);color:var(--soft)}.addles:hover{border-color:var(--go);color:var(--go)}
+@media (max-width:1000px){.tt{grid-template-columns:repeat(3,minmax(0,1fr))}.ttday{min-height:0}.ttday h3{min-height:0}}
+
+/* Hadisə və mətn pəncərələri */
+.evform{display:grid;gap:15px}.evform .big{font:600 19px Onest;min-height:50px}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.field{display:grid;gap:5px}.field>span{font-weight:500;color:var(--soft);font-size:13px}
+.field :is(input,select){min-height:40px}.field textarea{min-height:40px}
+.kinds{display:flex;flex-wrap:wrap;gap:7px}.kinds button{padding:7px 13px;border-radius:8px;font-weight:600;color:var(--k);background:color-mix(in srgb,var(--k) 12%,var(--card))}.kinds [aria-pressed=true]{background:var(--k);color:light-dark(#fff,#1B1824)}
+
+/* Hazır mətnlər: qutudakı kartoteka */
+.snipbar{margin-bottom:30px;gap:14px}.snipbar input{max-width:300px;background:var(--card);min-height:40px}
+.snips{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:42px 18px;padding-top:22px}
+.snip{position:relative;background:var(--card);border-radius:0 12px 12px 12px;padding:16px 16px 10px;display:flex;flex-direction:column;gap:10px;border-top:3px solid var(--lc);transition:transform .15s}
+.snip:hover{transform:translateY(-3px)}
+.snip .tab{position:absolute;left:0;bottom:100%;margin-bottom:3px;max-width:70%;background:var(--lc);color:#fff;font-weight:600;font-size:12.5px;line-height:23px;padding:0 13px;border-radius:7px 7px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.snip .body{flex:1;display:flex;flex-direction:column;justify-content:flex-start}.snip strong{display:block;font-weight:600;font-size:15px;margin-bottom:5px;overflow-wrap:anywhere}
+.snip p{color:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.snip mark,.fill mark{background:color-mix(in srgb,var(--box) 38%,var(--card));color:var(--ink);border-radius:4px;padding:0 5px;font-weight:500}.fill mark.ok{background:var(--go-wash)}
+.take{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--go);padding:7px 9px;border-radius:7px}.take:hover{background:var(--go-wash)}
+.fill{white-space:pre-wrap;background:var(--well);border-radius:9px;padding:13px 15px;max-height:32vh;overflow:auto;overflow-wrap:anywhere;user-select:text;line-height:1.65}
+.shotbox .board svg.ink{max-height:62vh;width:auto;max-width:100%;margin:0 auto}
+.days>button{display:grid;justify-items:center;gap:5px;font-size:12px;color:var(--soft);border-radius:10px;padding:3px 0}.days>button:hover{background:var(--well)}

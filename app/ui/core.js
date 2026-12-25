@@ -69,13 +69,13 @@ const inPlan = (p) => state.items.filter((i) => i.planId === p.id);
 const allLinks = (i) => [{ url: i.url, title: i.linkTitle || i.title, icon: i.icon, main: true }, ...i.links].filter((l) => l.url);
 const label = (i) => i.title || (i.type === "note" && nameFrom(i.method, fix(i.method, i.body))) || hostOf(i.url) || "Adsız";
 
-const persist = () => { clearTimeout(saveTimer); saveTimer = null; return native.save({ items: state.items, plans: state.plans, settings: state.settings }); };
+const persist = () => { clearTimeout(saveTimer); saveTimer = null; return native.save({ items: state.items, plans: state.plans, settings: state.settings, events: state.events, snips: state.snips }); };
 function commit() { persist(); render(); }
 
 let toastTimer;
-function toast(message, undo) {
+function toast(message, undo, action = "Geri al") {
   clearTimeout(toastTimer);
-  $("toast").replaceChildren(h("span", {}, message), undo ? h("button", { onclick: () => { undo(); $("toast").classList.remove("on"); } }, "Geri al") : "");
+  $("toast").replaceChildren(h("span", {}, message), undo ? h("button", { onclick: () => { $("toast").classList.remove("on"); undo(); } }, action) : "");
   const box = $("toast");
   // Dialoqun üstündə də görünsün.
   if (box.matches(":popover-open")) box.hidePopover();
@@ -85,7 +85,7 @@ function toast(message, undo) {
 }
 // Hər dəyişiklik geri alına bilir.
 function change(message, fn) {
-  const before = structuredClone({ items: state.items, plans: state.plans });
+  const before = structuredClone({ items: state.items, plans: state.plans, events: state.events, snips: state.snips });
   fn();
   commit();
   if (message) toast(message, () => { Object.assign(state, before); commit(); });
@@ -124,6 +124,9 @@ async function capture(raw, extra = {}) {
       : { title: value.split("\n")[0].slice(0, 200), note: value.includes("\n") ? value : "", type: "idea", ...extra });
   });
   hop();
+  // Fikirdə vaxt varsa, təqvimə keçirmək təklif olunur, özü keçirilmir.
+  const when = !url && !value.includes("\n") && item.type === "idea" && Cal.parse(value);
+  if (when?.found) toast(`Saxlanıldı. Təqvimə yazım: ${dayName(when.date)}${when.time ? `, ${when.time}` : ""}?`, () => addEventFrom(item.id, when), "Təqvimə keçir");
   if (url && !item.title) {
     const title = await native.title(url);
     const now = byId(item.id);

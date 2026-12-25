@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="az"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src blob:; style-src 'self' 'unsafe-inline'">
+<title>Sahəni seç</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;cursor:crosshair;user-select:none;background:#15121D}
+img,#dim{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none}
+#dim{background:#15121D80}#dim.on{background:none}
+#sel{position:fixed;display:none;outline:2px solid #C9955C;box-shadow:0 0 0 200vmax #15121D90;pointer-events:none}
+p{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);margin:0;padding:11px 18px;border-radius:12px;background:#C9955C;color:#3A2411;font:600 15px Onest,Segoe UI,sans-serif;pointer-events:none}
+</style></head>
+<body><img id="img" alt=""><div id="dim"></div><div id="sel"></div><p id="tip">Sahəni siçanla seç. Bütün ekran: Enter. Ləğv: Esc</p><script src="pick.js"></script></body></html>

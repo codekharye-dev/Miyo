@@ -104,13 +104,16 @@ function sortInbox() {
   next();
 }
 
-function palette() {
-  const input = h("input", { placeholder: "Axtar və ya hesabla: 80 + 15%", "aria-label": "Axtarış" }), ul = h("ul", { role: "listbox" });
+function palette(only) {
+  const texts = only === "snips", input = h("input", { placeholder: texts ? "Hansı mətn?" : "Axtar və ya hesabla: 80 + 15%", "aria-label": "Axtarış" }), ul = h("ul", { role: "listbox" });
   let hits = [], at = 0;
   loadRates().then(() => draw());
-  const all = [
-    ...[["Ev", "house", "home"], ["Gələnlər", "inbox", "inbox"], ["İdeyalar", "lightbulb", "ideas"], ["Planlar", "package", "plans"], ["Notlar", "notebook-pen", "notes"], ["Videolar", "play", "videos"], ["Alətlər", "wrench", "tools"], ["Tab tarixçəsi", "history", "tabs"], ...(state.settings.github ? [["GitHub", "github", "github"]] : [])].map(([n, ic, v]) => ({ n, q: n, k: "Bölmə", el: () => ico(ic), run: () => go(v) })),
+  const mine = sortedSnips().map((x) => ({ n: x.title, q: `${x.title} ${x.tag} ${x.text} mətn`, k: x.tag || "Mətn", el: () => ico("quote"), run: () => useSnip(x) }));
+  const all = texts ? mine : [
+    ...[["Ev", "house", "home"], ["Gələnlər", "inbox", "inbox"], ["İdeyalar", "lightbulb", "ideas"], ["Planlar", "package", "plans"], ["Təqvim", "calendar-days", "calendar"], ["Notlar", "notebook-pen", "notes"], ["Hazır mətnlər", "quote", "snips"], ["Videolar", "play", "videos"], ["Alətlər", "wrench", "tools"], ["Tab tarixçəsi", "history", "tabs"], ...(state.settings.github ? [["GitHub", "github", "github"]] : [])].map(([n, ic, v]) => ({ n, q: n, k: "Bölmə", el: () => ico(ic), run: () => go(v) })),
     { n: "Yeni plan", q: "yeni plan", k: "Əməliyyat", el: () => ico("plus"), run: () => askPlan((id) => go("plans", id)) }, { n: "Gələnləri ayır", q: "gələnləri ayır", k: "Əməliyyat", el: () => ico("layers"), run: sortInbox }, { n: "Ayarlar", q: "ayarlar tema", k: "Əməliyyat", el: () => ico("settings"), run: settings },
+    { n: "Ekran şəkli çək", q: "ekran şəkli çək screenshot", k: "Ctrl Alt X", el: () => ico("camera"), run: () => native.shot() }, { n: "Təqvimə yaz", q: "təqvimə yaz hadisə imtahan dərs", k: "Əməliyyat", el: () => ico("calendar-days"), run: () => eventDialog(null, dayKey()) },
+    ...mine, ...state.events.filter((e) => !e.done).map((e) => ({ n: e.title, q: `${e.title} ${e.place} ${e.note} təqvim`, k: Cal.KINDS[e.kind].name, el: () => ico("calendar-days"), run: () => eventDialog(e, Cal.next(e, dayKey(), base()) || e.date) })),
     ...shownTools().map((t) => ({ n: t.name, q: `${t.name} ${t.hint} alət`, k: "Alət", el: () => ico(t.icon), run: () => openTool(t.id) })),
     ...METHODS.map((m) => ({ n: `Yeni not: ${m.name}`, q: `yeni not ${m.name} ${m.tag}`, k: "Metod", el: () => ico(m.icon), run: () => newNote(m.id) })),
     ...state.plans.map((p) => ({ n: p.name, q: [p.name, p.goal, ...p.steps.map((s) => s.text)].join(" "), k: p.done ? "Bitmiş plan" : "Plan", el: () => ico("package"), run: () => go("plans", p.id) })),
@@ -121,11 +124,11 @@ function palette() {
   const draw = () => {
     const words = low(input.value).split(/\s+/).filter(Boolean);
     hits = all.filter((x) => { const q = low(x.q); return words.every((w) => q.includes(w)); }).slice(0, 40);
-    const sum = solve(input.value, money?.rates);
+    const sum = !texts && solve(input.value, money?.rates);
     if (sum) hits.unshift({ n: `= ${sum.text}`, k: "Enter ilə kopyala", el: () => ico("calculator"), run: () => copy(sum.text) });
     at = Math.min(at, Math.max(0, hits.length - 1));
     ul.replaceChildren(...hits.map((x, n) => h("li", { role: "option", "aria-selected": String(n === at), onclick: () => run(n) }, x.el(), h("span.cut", {}, x.n), h("small", {}, x.k))));
-    if (!hits.length) ul.append(h("li", { onclick: () => { close(); capture(input.value); } }, ico("plus"), "Tapılmadı. Yeni fikir kimi saxla"));
+    if (!hits.length) ul.append(texts ? h("li", {}, "Belə mətn yoxdur") : h("li", { onclick: () => { close(); capture(input.value); } }, ico("plus"), "Tapılmadı. Yeni fikir kimi saxla"));
     ul.children[at]?.scrollIntoView({ block: "nearest" });
   };
   const run = (n) => { close(); hits[n].run(); };
@@ -142,7 +145,7 @@ function palette() {
 async function saveBackup() {
   flush();
   const files = await native.packFiles([...filesIn(state.items)]);
-  const url = URL.createObjectURL(new Blob([JSON.stringify({ items: state.items, plans: state.plans, files })], { type: "application/json" }));
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ items: state.items, plans: state.plans, events: state.events, snips: state.snips, files })], { type: "application/json" }));
   h("a", { href: url, download: "miyo-ehtiyat.json" }).click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
@@ -151,12 +154,12 @@ function readBackup() {
   file.onchange = async () => {
     try {
       const d = JSON.parse(await file.files[0].text());
-      const from = Array.isArray(d) ? migrate(d) : { items: d.items.map(cleanItem), plans: d.plans.map(cleanPlan) };
+      const from = Array.isArray(d) ? migrate(d) : { items: d.items.map(cleanItem), plans: d.plans.map(cleanPlan), events: (d.events || []).map(Cal.cleanEvent), snips: (d.snips || []).map(Cal.cleanSnip) };
       const fresh = (list, have) => list.filter((x) => !have.some((y) => y.id === x.id));
       const items = fresh(from.items, state.items);
       await native.unpackFiles(d.files);
       $("modal").close();
-      change(`${items.length} qeyd bərpa olundu`, () => { state.items.push(...items); state.plans.push(...fresh(from.plans, state.plans)); });
+      change(`${items.length} qeyd bərpa olundu`, () => { state.items.push(...items); state.plans.push(...fresh(from.plans, state.plans)); state.events.push(...fresh(from.events || [], state.events)); state.snips.push(...fresh(from.snips || [], state.snips)); });
     } catch { toast("Bu fayl Miyo-nun ehtiyat nüsxəsi deyil."); }
   };
   file.click();

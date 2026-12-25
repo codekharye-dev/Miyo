@@ -25,6 +25,8 @@ const TOOLS = [
   tool("miyo_add_to_note", "Nota əlavə et", "Append to an existing free (text), list (items) or cornell (cards) note. Nothing already written is changed.", obj({ id: s("Note id"), text: s("free: text to append"), items: arr(s("Task"), "list: tasks to append"), cards: CARDS }, ["id"])),
   tool("miyo_save", "Link və ya ideya saxla", "Save a link or an idea in Miyo so the user can close the tab. YouTube links go to the video queue by themselves.", obj({ kind: s("link, idea, or pin for a page visited every day", { enum: ["link", "idea", "pin"] }), title: s("Title"), url: s("http(s) link; optional for an idea"), note: s("Why it matters"), plan: PLAN, remind_at: AT }, ["kind", "title"])),
   tool("miyo_plan", "Plan qur", "Create a plan, or add steps to the open plan with the same name.", obj({ name: s("Plan name"), goal: s("Goal"), steps: arr(s("Step"), "Steps to add") }, ["name"])),
+  tool("miyo_agenda", "Təqvimə bax", "List the user's calendar: classes, exams, deadlines, payments. Azerbaijani universities alternate upper and lower weeks; this_week says which one it is.", obj({ from: s("First day, YYYY-MM-DD. Default today."), days: { type: "integer", minimum: 1, maximum: 120 } }), true),
+  tool("miyo_add_event", "Təqvimə yaz", "Add a class, exam, deadline, subscription or trial end to the Miyo calendar. Work out the real date first.", obj({ title: s("Title"), kind: s("Kind", { enum: ["lesson", "exam", "due", "pay", "other"] }), date: s("YYYY-MM-DD, first day when it repeats"), time: s("HH:MM, optional"), end: s("HH:MM, optional"), repeat: s("Leave out for once", { enum: ["day", "week", "upper_week", "lower_week", "month", "year"] }), place: s("Room or address"), price: s("pay: price with currency"), url: s("Link"), note: s("Note"), remind_minutes: { type: "integer", minimum: -1, maximum: 10080, description: "Minutes before; -1 for none" } }, ["title", "date"])),
   tool("miyo_update", "Bitdi və ya xatırlat", "Mark an item done or not done, or set its reminder.", obj({ id: s("Item id"), done: { type: "boolean" }, remind_at: AT }, ["id"])),
 ];
 
@@ -49,7 +51,7 @@ const send = (m) => process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", ...
 const KNOWN = ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"];
 async function handle({ id, method, params }) {
   if (id === undefined) return;
-  if (method === "initialize") return send({ id, result: { protocolVersion: KNOWN.includes(params?.protocolVersion) ? params.protocolVersion : KNOWN.at(-1), capabilities: { tools: {} }, serverInfo: { name: "miyo", title: "Miyo", version: "0.6.0" }, instructions: "Miyo is the user's desktop app for notes, links, ideas, videos and plans. When they ask to note, save or remember something in Miyo, use these tools." } });
+  if (method === "initialize") return send({ id, result: { protocolVersion: KNOWN.includes(params?.protocolVersion) ? params.protocolVersion : KNOWN.at(-1), capabilities: { tools: {} }, serverInfo: { name: "miyo", title: "Miyo", version: "0.7.0" }, instructions: "Miyo is the user's desktop app for notes, links, ideas, videos and plans. When they ask to note, save or remember something in Miyo, use these tools." } });
   if (method === "ping") return send({ id, result: {} });
   if (method === "tools/list") return send({ id, result: { tools: TOOLS } });
   if (method === "tools/call") {

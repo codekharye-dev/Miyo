@@ -33,7 +33,7 @@ function home() {
   const old = ofType("idea").filter((i) => !i.done && !i.remindAt && Date.now() - i.created > 5 * DAY);
   return [
     room(), h("div.day", {}, todayCard(), weekCard()),
-    part("İki dəqiqəyə", btn("Bütün alətlər", null, () => go("tools")), h("div.quick", {}, [["Sərbəst not", "file-text", () => newNote("free")], ["Səs yaz", "mic", () => newNote("voice")], ["Eskiz çək", "pen-line", () => newNote("sketch")], ["Fokus", "timer", () => openTool("focus")], ["Hesabla", "calculator", () => openTool("calc")], ["Şəkil kiçilt", "image", () => openTool("img")], ["PDF yığ", "file-stack", () => openTool("pdf")], ["QR kod", "qr-code", () => openTool("qr")]].map(([n, ic, fn]) => h("button", { type: "button", onclick: fn }, ico(ic), n)))),
+    part("İki dəqiqəyə", btn("Bütün alətlər", null, () => go("tools")), h("div.quick", {}, [["Sərbəst not", "file-text", () => newNote("free")], ["Səs yaz", "mic", () => newNote("voice")], ["Eskiz çək", "pen-line", () => newNote("sketch")], ["Ekran şəkli", "camera", () => native.shot()], ["Fokus", "timer", () => openTool("focus")], ["Hesabla", "calculator", () => openTool("calc")], ["PDF yığ", "file-stack", () => openTool("pdf")], ["QR kod", "qr-code", () => openTool("qr")]].map(([n, ic, fn]) => h("button", { type: "button", onclick: fn }, ico(ic), n)))),
     waiting.length > 0 && part("Ayrılmağı gözləyir", btn(`${waiting.length} şeyi ayır`, "layers", sortInbox, "go"), list(waiting.slice(0, 3), false, true)),
     part("Açıq planlar", state.plans.length > 4 && btn("Hamısı", null, () => go("plans")), h("div.boxes", {}, plans.map(planBox), plans.length < 4 && newBox())),
     video && part("Növbədəki video", null, nextVideo(video)),
@@ -51,6 +51,7 @@ const doneToggle = (n) => n > 0 && btn(showDone ? "Bitənləri gizlət" : `Bitə
 const split = (items) => [items.filter((i) => !i.done), items.filter((i) => i.done)];
 
 const pages = {
+  calendar: () => calendarPage(), snips: () => snipsPage(),
   home,
   inbox() {
     const items = inbox();
@@ -167,15 +168,19 @@ function planPage(p) {
   ];
 }
 
-function render() { document.documentElement.dataset.room = state.settings.room || "lavanda"; drawSide(); $("main").replaceChildren(...[pages[view]()].flat(9).filter(Boolean)); drawBulk(); }
+function render() { document.documentElement.dataset.room = state.settings.room || "lavanda"; drawSide(); $("main").replaceChildren(...[(pages[view] || pages.home)()].flat(9).filter(Boolean)); drawBulk(); }
 function drawSide() {
   if (view === "github" && !state.settings.github) view = "home";
   const nav = (id, text, icon, n, hot) => h("button.nav", { ...(DROP[id] && drops({ type: DROP[id] })), "aria-current": view === id ? "page" : null, onclick: () => go(id) }, ico(icon), text, n > 0 && h("b", { class: hot ? "hot" : "" }, n));
   const open = (t) => ofType(t).filter((i) => !i.done).length;
   $("side").replaceChildren(...[
     h("button.brand", { type: "button", title: "Miyo-nun otağı", onclick: wardrobe }, h("img", { src: "miyo.svg", alt: "" }), "Miyo"),
-    nav("home", "Ev", "house"), nav("inbox", "Gələnlər", "inbox", inbox().length, true), nav("ideas", "İdeyalar", "lightbulb", open("idea")),
-    nav("plans", "Planlar", "package", state.plans.filter((p) => !p.done).length), ...state.plans.filter((p) => !p.done).slice(0, 6).map((p) => h("button.nav.drop-plan", { ...drops({ planId: p.id }), style: `--pc:${hue(p.name)}`, onclick: () => go("plans", p.id) }, h("span.cut", {}, p.name))), nav("notes", "Notlar", "notebook-pen", open("note")), nav("videos", "Videolar", "play", open("video")), nav("tools", "Alətlər", "wrench"), nav("tabs", "Tab tarixçəsi", "history"),
+    nav("home", "Ev", "house"), h("div.split"),
+    nav("inbox", "Gələnlər", "inbox", inbox().length, true), nav("ideas", "İdeyalar", "lightbulb", open("idea")), nav("videos", "Videolar", "play", open("video")), h("div.split"),
+    nav("calendar", "Təqvim", "calendar-days", soonList(1).length), nav("plans", "Planlar", "package", state.plans.filter((p) => !p.done).length),
+    ...state.plans.filter((p) => !p.done).slice(0, 6).map((p) => h("button.nav.drop-plan", { ...drops({ planId: p.id }), style: `--pc:${hue(p.name)}`, onclick: () => go("plans", p.id) }, h("span.cut", {}, p.name))),
+    nav("notes", "Notlar", "notebook-pen", open("note")), h("div.split"),
+    nav("snips", "Hazır mətnlər", "quote"), nav("tools", "Alətlər", "wrench"), nav("tabs", "Tab tarixçəsi", "history"),
     ...(state.settings.github ? [nav("github", "GitHub", "github")] : []),
     h("div.gap"), focus.total > 0 && h("button.nav.run", { onclick: () => openTool("focus") }, ico("timer"), focus.rest ? "Fasilə" : "Fokus", h("b", { "data-focus": "1" }, clock(Math.ceil(focusLeft() / 1000)))),
     h("button.nav", { onclick: palette }, ico("search"), "Axtar", h("kbd", {}, "Ctrl K")), h("button.nav", { onclick: wardrobe }, ico("palette"), "Otaq və geyim"), h("button.nav", { onclick: settings }, ico("settings"), "Ayarlar")].filter(Boolean));

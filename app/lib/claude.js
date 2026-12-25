@@ -1,5 +1,6 @@
 // Claude qoşması üçün əməliyyatlar. Yalnız oxumaq, əlavə etmək və bitdi işarəsi var; heç nə silinmir.
 const { addItem, videoId, isWeb, text, cleanItem, uid } = require("./model.js");
+const Cal = require("./calendar.js");
 const { BLANK, fix, toMarkdown, plain, nameFrom } = require("./notes.js");
 
 const list = (x, max = 300) => (Array.isArray(x) ? x.slice(0, max) : []);
@@ -100,6 +101,19 @@ const ACTIONS = {
     if (line(a.goal)) p.goal = text(a.goal);
     p.steps.push(...list(a.steps, 60).map(line).filter(Boolean).map((t) => ({ id: uid(), text: t.slice(0, 500), done: false })));
     return { data: { name: p.name, goal: p.goal, steps: p.steps.map((s) => s.text) }, edited: p.id };
+  },
+  miyo_add_event(state, a) {
+    need(line(a.title), "Hadisənin adı lazımdır.");
+    need(Cal.isKey(a.date), "Tarix 2027-01-05 şəklində olmalıdır.");
+    need(!a.time || Cal.isTime(a.time), "Saat 14:00 şəklində olmalıdır.");
+    const [repeat, half] = a.repeat === "upper_week" ? ["week", "ust"] : a.repeat === "lower_week" ? ["week", "alt"] : [a.repeat, ""];
+    const e = Cal.cleanEvent({ title: line(a.title), kind: a.kind, date: a.date, time: a.time, end: a.end, repeat, half, place: a.place, price: a.price, url: a.url, note: a.note, remind: a.remind_minutes });
+    state.events.push(e);
+    return { data: { title: e.title, kind: e.kind, date: e.date, time: e.time, repeat: a.repeat || "once" }, event: e.title };
+  },
+  miyo_agenda(state, a) {
+    const from = Cal.isKey(a.from) ? a.from : Cal.keyOf(new Date()), days = Math.max(1, Math.min(120, Math.round(Number(a.days) || 14)));
+    return { data: { from, days, this_week: Cal.halfOf(Cal.keyOf(new Date()), state.settings?.weekA) === "ust" ? "upper" : "lower", events: Cal.agenda(state.events, from, days, state.settings?.weekA).slice(0, 200).map(({ e, key }) => ({ date: key, time: e.time, end: e.end, title: e.title, kind: e.kind, place: e.place, price: e.price, done: e.done })) } };
   },
   miyo_update(state, a) {
     const i = find(state, a.id), at = a.remind_at ? when(a.remind_at) : null;

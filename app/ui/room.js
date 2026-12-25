@@ -13,7 +13,7 @@ const catSvg = (wear) => `<svg viewBox="0 0 124 118" aria-hidden="true"><path d=
 const dayKey = (t = Date.now()) => localStamp(new Date(t)).slice(0, 10);
 function doneDays() {
   const days = { ...state.settings.paws }, put = (t) => { if (t) { const k = dayKey(t); days[k] = (days[k] || 0) + 1; } };
-  for (const i of state.items) if (i.done) put(i.doneAt);
+  for (const i of [...state.items, ...state.events]) if (i.done) put(i.doneAt);
   for (const p of state.plans) for (const s of p.steps) if (s.done) put(s.doneAt);
   return days;
 }
@@ -64,12 +64,13 @@ const WEEK = ["B.e.", "Ç.a.", "Ç.", "C.a.", "C.", "Ş.", "B."];
 function weekCard() {
   const days = doneDays(), now = new Date(), first = new Date(now), n = streak(days);
   first.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-  const soon = state.items.filter((i) => i.remindAt).sort((a, b) => a.remindAt - b.remindAt), week = WEEK.map((name, k) => { const d = new Date(first); d.setDate(first.getDate() + k); return { name, key: dayKey(d), num: d.getDate() }; });
+  const soon = soonList(60).filter((x, n, all) => !x.e || all.findIndex((y) => y.e === x.e) === n), marks = Cal.agenda(state.events.filter((e) => !e.done), dayKey(first), 7, base()), week = WEEK.map((name, k) => { const d = new Date(first); d.setDate(first.getDate() + k); return { name, key: dayKey(d), num: d.getDate() }; });
   const sum = week.reduce((a, d) => a + (days[d.key] || 0), 0);
   return h("section.week", {}, h("div.row", {}, h("h2.grow", {}, "Bu həftə"), n > 1 && h("span.tag.hot", {}, ico("flame"), `${n} gün dalbadal`)),
-    h("div.days", {}, week.map((d) => { const c = days[d.key] || 0, bells = soon.filter((i) => dayKey(i.remindAt) === d.key).length; return h("div", { class: `${d.key === dayKey() ? "now" : ""} ${c ? "on" : ""}`, title: [c ? `${c} iş bitib` : "", bells ? `${bells} xatırlatma` : ""].filter(Boolean).join(", ") }, h("span", {}, d.name), h("span.stamp", { class: c > 4 ? "l3" : c > 1 ? "l2" : "" }, c ? ico("paw-print") : d.num), h("i", { class: bells ? "bell" : "" })); })),
+    h("div.days", {}, week.map((d) => { const c = days[d.key] || 0, bells = bellsOn(d.key).length + marks.filter((x) => x.key === d.key).length; return h("button", { type: "button", onclick: () => { calDay = d.key; calMonth = d.key.slice(0, 7); calTab = "month"; go("calendar"); }, class: `${d.key === dayKey() ? "now" : ""} ${c ? "on" : ""}`, title: [c ? `${c} iş bitib` : "", bells ? `təqvimdə ${bells} şey` : ""].filter(Boolean).join(", ") }, h("span", {}, d.name), h("span.stamp", { class: c > 4 ? "l3" : c > 1 ? "l2" : "" }, c ? ico("paw-print") : d.num), h("i", { class: bells ? "bell" : "" })); })),
     h("p.soft.small", {}, sum ? `${sum} iş bitirmisən.` : "Bitirdiyin hər iş üçün Miyo bir iz qoyur."),
-    soon.slice(0, 2).map((i) => h("button.soon", { onclick: () => openItem(i.id) }, ico("bell"), h("span.cut.grow", {}, label(i)), h("span.soft.small", {}, stamp(i.remindAt)))));
+    soon.slice(0, 3).map((x) => h("button.soon", { onclick: x.open }, x.e ? h("i.kdot", { class: `k-${x.e.kind}` }) : ico("bell"), h("span.cut.grow", {}, x.title), h("span.soft.small", {}, [leftText(x.key), x.e ? x.e.time : x.time].filter(Boolean).join(", ")))),
+    !soon.length && h("button.soon", { onclick: () => go("calendar") }, ico("calendar-days"), "Dərsini və ya imtahanını təqvimə yaz"));
 }
 
 // ---- Otaq
@@ -79,6 +80,8 @@ function mood() {
   if (purr) return [purr, "happy"];
   const n = inbox().length, left = today().filter((r) => !r.done).length, bells = state.items.filter((i) => i.remindAt && dayKey(i.remindAt) === dayKey()).length;
   if (!state.items.length) return ["Salam, mən Miyo! Linki bura at, niyə lazım olduğunu yaz, mən saxlayım.", ""];
+  const big = soonList(8, false).find((x) => x.e && ["exam", "due"].includes(x.e.kind));
+  if (big) return [`${big.title}: ${leftText(big.key)}.`, ""];
   if (n >= 5) return [`Qutumda ${n} ayrılmamış şey var. Yerbəyer edək?`, ""];
   if (bells) return [`Bu gün sənə ${bells} şey xatırladacağam.`, ""];
   if (left) return [`Bu gün üçün ${left} iş qalıb.`, ""];
