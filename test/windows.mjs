@@ -60,7 +60,7 @@ $p=New-Object W+P; $p.X=${b[0] + 75}; $p.Y=${b[1] + 90}; $h=[W]::GetAncestor([W]
   const ps = path.join(tmp, "s.ps1"), jpg = path.join(tmp, "s.jpg");
   fs.writeFileSync(ps, `Add-Type -A System.Windows.Forms,System.Drawing; $b=New-Object Drawing.Bitmap 420,430; [Drawing.Graphics]::FromImage($b).CopyFromScreen(${b[0] - 45},${b[4] - 400},0,0,$b.Size); $b.Save("${jpg}",[Drawing.Imaging.ImageFormat]::Jpeg)`);
   try { execSync(`powershell -NoProfile -ExecutionPolicy Bypass -File "${ps}"`); console.log(`PET64 ${fs.readFileSync(jpg).toString("base64")}`); } catch (e) { console.log("ekran çəkilmədi", e.message); }
-  await p.run("keep(pet.keepFiles([new File(['salam'], 'ssenari.txt')]))"); ok("fayl saxlanır", disk().items.some((i) => i.type === "file" && fs.readFileSync(path.join(data, "store", i.store, i.name), "utf8") === "salam"));
+  await p.run("keep(pet.keepFiles([new File(['salam'], 'ssenari.txt')]))"); console.log("pişik deyir:", await p.run("$('q').textContent")); ok("fayl saxlanır", disk().items.some((i) => i.type === "file" && fs.readFileSync(path.join(data, "store", i.store, i.name), "utf8") === "salam"));
   await p.run("busy = false; keep(pet.keepText('https://youtu.be/dQw4w9WgXcQ'))"); ok("link videolara düşür", disk().items.some((i) => i.type === "video"));
   await p.run("pet.close()"); await sleep(600); ok("qutu yığılır", (await box())[2] === 150);
   const cur = (x, y) => execSync(`powershell -NoProfile -Command "Add-Type -A System.Windows.Forms; [Windows.Forms.Cursor]::Position = New-Object Drawing.Point ${x},${y}"`);

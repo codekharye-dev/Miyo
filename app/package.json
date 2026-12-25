@@ -8,7 +8,7 @@
     "start": "electron .",
     "build:win": "electron-packager . Miyo --platform=win32 --arch=x64 --icon=icons/icon.ico --out=../dist --overwrite",
     "build:claude": "npx -y @anthropic-ai/mcpb pack ../claude ../dist/Miyo.mcpb",
-    "test": "node --test ../test/model.test.js ../test/notes.test.js ../test/ai.test.js ../test/claude.test.js ../test/calendar.test.js ../test/update.test.js ../test/store.test.js"
+    "test": "node --test ../test/model.test.js ../test/notes.test.js ../test/ai.test.js ../test/claude.test.js ../test/calendar.test.js ../test/update.test.js ../test/store.test.js ../test/sync.test.js"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",

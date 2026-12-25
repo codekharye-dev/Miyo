@@ -32,7 +32,8 @@ function load() {
 function save(state) {
   fs.mkdirSync(dir(), { recursive: true });
   fs.writeFileSync(`${file()}.tmp`, JSON.stringify(state));
-  fs.renameSync(`${file()}.tmp`, file());
+  // Windows-da antivirus faylı bir anlıq tuta bilir, ona görə bir neçə dəfə yoxlanır.
+  for (let n = 0; ; n++) try { return fs.renameSync(`${file()}.tmp`, file()); } catch (e) { if (n > 12 || !["EPERM", "EACCES", "EBUSY"].includes(e.code)) throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 40); }
 }
 
 // Gündə bir ehtiyat nüsxə, son 14 gün saxlanılır.

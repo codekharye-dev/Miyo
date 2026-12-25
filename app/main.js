@@ -11,6 +11,7 @@ const Cal = require("./lib/calendar.js");
 const { createUpdater } = require("./lib/update.js");
 const { newer } = require("./lib/update.js");
 const { takeOver } = require("./lib/single.js");
+const { createSync } = require("./lib/sync.js"), sync = createSync();
 const { createPet } = require("./lib/pet.js");
 const { takeShot } = require("./lib/shot.js");
 
@@ -27,7 +28,7 @@ let win, tray, state, quitting = false, balloonItem = null, updater = null, pet 
 protocol.registerSchemesAsPrivileged([{ scheme: "miyo", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }]);
 
 const show = () => { if (win.isMinimized()) win.restore(); win.show(); win.focus(); };
-function changed(added = 0, claude = null) { data.save(state); win.webContents.send("state", state, added, claude && { added: claude.added, edited: claude.edited, event: claude.event, pet: claude.pet }); }
+function changed(added = 0, claude = null) { const rev = sync.touched(state); data.save(state); win.webContents.send("state", state, added, claude && { added: claude.added, edited: claude.edited, event: claude.event, pet: claude.pet }, rev); }
 async function quickAdd() {
   const copied = (await clipboard.readText().catch(() => "")).trim();
   show();
@@ -193,7 +194,7 @@ const helperDir = () => app.isPackaged ? path.join(path.dirname(process.execPath
 const handlers = {
   load: () => state,
   // Pəncərə yalnız öz hissəsini yazır; tab tarixçəsinə əsas proses cavabdehdir.
-  save: ({ items, plans, settings, events, snips }) => { Object.assign(state, { items, plans, settings, events, snips }); data.save(state); },
+  save: ({ items, plans, settings, events, snips, rev }) => { const behind = sync.merge(state, { items, plans, settings, events, snips }, rev); if (behind) changed(); else data.save(state); },
   open: (urls) => { for (const u of urls) if (isWeb(u)) shell.openExternal(u); },
   title: web.pageTitle,
   github: (force) => web.github(state.settings.githubUser, force),
@@ -243,6 +244,7 @@ takeOver(app).then((mine) => {
   app.whenReady().then(() => {
     state = data.load();
     state.settings.pet = { on: true, edge: "bottom", x: 0.72, walk: true, planId: "", ...state.settings.pet };
+    sync.start(state);
     data.dailyBackup();
     data.save(state);
     data.sweepFiles(state);

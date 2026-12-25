@@ -69,7 +69,8 @@ const inPlan = (p) => state.items.filter((i) => i.planId === p.id);
 const allLinks = (i) => [{ url: i.url, title: i.linkTitle || i.title, icon: i.icon, main: true }, ...i.links].filter((l) => l.url);
 const label = (i) => i.title || (i.type === "note" && nameFrom(i.method, fix(i.method, i.body))) || hostOf(i.url) || "Adsız";
 
-const persist = () => { clearTimeout(saveTimer); saveTimer = null; return native.save({ items: state.items, plans: state.plans, settings: state.settings, events: state.events, snips: state.snips }); };
+let seenRev = 0;
+const persist = () => { clearTimeout(saveTimer); saveTimer = null; return native.save({ items: state.items, plans: state.plans, settings: state.settings, events: state.events, snips: state.snips, rev: seenRev }); };
 function commit() { persist(); render(); }
 
 let toastTimer;

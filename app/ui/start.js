@@ -1,4 +1,5 @@
-native.onState((next, added, claude) => {
+native.onState((next, added, claude, rev) => {
+  seenRev = rev;
   // Hazırda yazılan not və plan pəncərədəki nüsxəsi ilə qalır ki, yazı itməsin.
   // Claude açıq nota və ya plana yazıbsa, onun nüsxəsi keçərlidir.
   const theirs = claude?.edited, note = theirs !== noteOpen && byId(noteOpen), plan = theirs !== planOpen && planOf(planOpen);
