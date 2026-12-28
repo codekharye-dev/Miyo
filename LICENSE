@@ -42,7 +42,8 @@ read. Nothing here limits rights that GitHub's Terms of Service give to GitHub
 users (such as viewing and forking within GitHub) or rights granted by law.
 
 Third-party components keep their own licenses and are not covered by this
-notice: Electron (MIT), pdf-lib (MIT), qrcode-generator (MIT), Lucide icons (ISC),
+notice: Electron (MIT), pdf-lib (MIT), qrcode-generator (MIT), Trystero (MIT),
+jsQR (Apache-2.0), Lucide icons (ISC),
 Onest and Unbounded fonts (OFL).
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. TO THE EXTENT

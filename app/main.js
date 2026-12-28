@@ -2,11 +2,12 @@ const { app, BrowserWindow, ipcMain, Tray, Menu, Notification, globalShortcut, c
 const fs = require("fs");
 const path = require("path");
 const { pathToFileURL } = require("url");
-const { isWeb, isFile, addItem, videoId, isStore, isPic, fileName } = require("./lib/model.js");
+const { isWeb, isFile, addItem, cleanItem, cleanPlan, videoId, isStore, isPic, fileName } = require("./lib/model.js");
 const data = require("./lib/data.js");
 const web = require("./lib/web.js");
 const { serve } = require("./lib/server.js");
 const film = require("./lib/film.js"), Show = require("./lib/show.js");
+const { createPair } = require("./lib/pair.js");
 const { createPhone } = require("./lib/phone.js");
 const local = require("./lib/local.js");
 const Cal = require("./lib/calendar.js");
@@ -30,7 +31,7 @@ let win, tray, state, quitting = false, balloonItem = null, updater = null, pet 
 protocol.registerSchemesAsPrivileged([{ scheme: "miyo", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }]);
 
 const show = () => { if (win.isMinimized()) win.restore(); win.show(); win.focus(); };
-function changed(added = 0, claude = null) { const rev = sync.touched(state); data.save(state); win.webContents.send("state", state, added, claude && { added: claude.added, edited: claude.edited, event: claude.event, pet: claude.pet }, rev); pet?.refresh(); }
+function changed(added = 0, claude = null) { const rev = sync.touched(state); data.save(state); pair?.note(); win.webContents.send("state", state, added, claude && { added: claude.added, edited: claude.edited, event: claude.event, pet: claude.pet }, rev); pet?.refresh(); }
 async function quickAdd() {
   const copied = (await clipboard.readText().catch(() => "")).trim();
   show();
@@ -229,6 +230,7 @@ async function newEpisodes() {
   const body = news.map(([, t]) => t).join("\n").slice(0, 240);
   if (!pet?.say(body, 20e3, [{ text: "Bax", cmd: "open-item", arg: news[0][0].id }])) notify("Yeni bölüm", body);
 }
+let pair = null;
 let focusNow = { total: 0 };
 const itemOf = (id) => state.items.find((i) => i.id === id);
 const petInfo = () => {
@@ -286,7 +288,7 @@ const helperDir = () => app.isPackaged ? path.join(path.dirname(process.execPath
 const handlers = {
   load: () => state,
   // Pəncərə yalnız öz hissəsini yazır; tab tarixçəsinə əsas proses cavabdehdir.
-  save: ({ items, plans, settings, events, snips, rev }) => { const behind = sync.merge(state, { items, plans, settings, events, snips }, rev); if (behind) changed(); else { data.save(state); pet?.refresh(); } },
+  save: ({ items, plans, settings, events, snips, rev }) => { const behind = sync.merge(state, { items, plans, settings, events, snips }, rev); if (behind) changed(); else { data.save(state); pair?.note(); pet?.refresh(); } },
   open: (urls) => { for (const u of urls) if (isWeb(u)) shell.openExternal(u); },
   title: web.pageTitle,
   github: (force) => web.github(state.settings.githubUser, force),
@@ -294,6 +296,7 @@ const handlers = {
   info: () => ({ version: app.getVersion(), changelog: require("./changelog.json"), hasToken: web.hasToken(), claude: !!claudeKey, startup: app.getLoginItemSettings().openAtLogin, win: WIN, mac: process.platform === "darwin" }),
   "update-state": () => updater.state(), "update-check": () => updater.check(), "update-load": () => updater.load(), "update-cancel": () => updater.cancel(), "update-apply": () => updater.apply(),
   shot, hide: () => win.hide(),
+  pair: () => pair.look(), "pair-on": (fresh) => pair.start(!!fresh), "pair-off": () => pair.stop(),
   "show-search": (q, hint) => film.search(String(q || "").slice(0, 200), hint || {}), "show-more": (src, q) => film.more(String(src || ""), String(q || "")),
   phone: () => phone.info(), "phone-new": () => { phone.renew(); return phone.info(); },
   "phone-set": async (on) => { const error = on ? await phone.start() : (phone.stop(), ""); return { ...phone.info(), error }; },
@@ -336,7 +339,7 @@ takeOver(app).then((mine) => {
   app.on("second-instance", (_e, _argv, _cwd, other) => { if (newer(other?.version, app.getVersion())) app.quit(); else if (win) show(); });
   app.on("activate", () => win && show());
   app.on("before-quit", () => (quitting = true));
-  app.on("will-quit", () => globalShortcut.unregisterAll());
+  app.on("will-quit", () => { globalShortcut.unregisterAll(); pair?.flush(); });
   app.whenReady().then(() => {
     state = data.load();
     state.settings.pet = { on: true, edge: "bottom", x: 0.72, walk: true, planId: "", size: "s", ...state.settings.pet };
@@ -407,6 +410,8 @@ takeOver(app).then((mine) => {
     globalShortcut.register("Control+Alt+X", shot);
     globalShortcut.register("Control+Alt+V", snips);
     setTimeout(newEpisodes, 45e3); setInterval(newEpisodes, 3 * 36e5);
+    pair = createPair({ dir: data.dir, state: () => state, clean: { items: cleanItem, plans: cleanPlan, events: Cal.cleanEvent, snips: Cal.cleanSnip }, applied: () => changed(), storePath: data.storePath, onState: (s) => win.webContents.send("pair-info", s), urls: app.isPackaged ? null : process.env.MIYO_RELAY?.split(",") });
+    if (pair.wanted()) pair.start();
     if (phone.wanted()) phone.start().then((e) => { if (e) console.error(e); });
     globalShortcut.register("Control+Alt+M", () => { if (!pet?.summon()) quickAdd(); });
     setInterval(remind, 20e3); setInterval(petTimers, 1000);

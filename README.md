@@ -23,7 +23,8 @@
 - **Sürüşdür, yerinə düşsün.** Linki, ideyanı, videonu və ya notu tutub qovluğa, bölməyə və ya "Bu gün" siyahısına at.
 - **Miyo ekranında gəzir.** Sol klik və ya `Ctrl+Alt+M` qutusunu açır: Ctrl+V bas və ya sürüşdür, şəkil, fayl, link və mətn yerinə düşsün. "20 dəq çay" yazsan xatırladır, "sabah 14:00 lab" yazsan təqvimə qoyur. Bu günün işləri, son atılanlar və fokus taymeri də oradadır. Siçan çarxı ölçüsünü dəyişir, sağ klik menyu, iki klik appı açır.
 - **Siyahım.** Filmlər və seriallar afişa ilə: qaldığın bölüm, qiymətin, yeni bölüm xəbəri, "Nə izləyim?" və ilin yekunu. Siyahını yapışdıra və ya Netflix-in `NetflixViewingHistory.csv` faylını verə bilərsən. Məlumat TVmaze (CC BY-SA) və Vikipediyadandır, açar lazım deyil.
-- **Telefon.** QR kodu oxut, linki, şəkli və faylı eyni Wi-Fi ilə qutuya at. iPhone-un Paylaş düyməsinə də əlavə olunur. Bu günün işləri, Siyahım və kompüterdəki fayllar telefonda açılır.
+- **Miyo telefonda.** [codekharye-dev.github.io/Miyo](https://codekharye-dev.github.io/Miyo/) ünvanını aç, ana ekrana qoy. İnternetsiz işləyir, kompüterdəki Miyo ilə birbaşa və şifrəli (WebRTC) sinxron olur: qeydlər, Siyahım, təqvim, fayllar.
+- **Sürətli göndərmə.** QR kodu oxut, linki, şəkli və faylı eyni Wi-Fi ilə qutuya at. iPhone-un Paylaş düyməsinə də əlavə olunur. Bu günün işləri, Siyahım və kompüterdəki fayllar telefonda açılır.
 - **Qovluqlar.** Hər qovluq bir iş masasıdır: bir ideyanın faylları, şəkilləri, linkləri, notları, kiçik kağızları və görüləcək işləri yanaşı durur. İstədiyin yerə çəkirsən, içində qovluq açırsan.
 - **Fayllar.** Miyo-ya atdığın bütün şəkil və sənədlər günlərə görə.
 - **İdeyalar.** Bir fikrə bir neçə link bağlanır. Köhnə ideyaları Miyo özü yada salır.
@@ -45,6 +46,8 @@
 ![İmtahan yoxlaması](docs/imtahan.png)
 
 ![Siyahım](docs/siyahim.png)
+
+![Telefondakı Miyo](docs/telefon.png)
 
 ![Ekrandakı Miyo](docs/pisik.png)
 
@@ -79,8 +82,8 @@ npm run build:win
 
 - [x] Windows
 - [ ] macOS
-- [ ] iPhone və cihazlar arası sinxronizasiya
+- [x] Telefon və cihazlar arası sinxronizasiya
 
-İkonlar: [Lucide](https://lucide.dev) (ISC). Şriftlər: Onest və Unbounded (OFL). Kitabxanalar: pdf-lib və qrcode-generator (MIT).
+İkonlar: [Lucide](https://lucide.dev) (ISC). Şriftlər: Onest və Unbounded (OFL). Kitabxanalar: pdf-lib, qrcode-generator və Trystero (MIT), jsQR (Apache-2.0).
 
 © 2026 codekharye-dev. Bütün hüquqlar qorunur. Şərtlər: [LICENSE](LICENSE). Yuxarıdakı ikon, şrift və kitabxanalar öz lisenziyaları ilə qalır.
