@@ -1,4 +1,5 @@
 // Məlumat modeli: həm əsas proses, həm də pəncərə istifadə edir.
+const showKit = typeof module !== "undefined" ? require("./show.js") : Show;
 const isWeb = (url) => /^https?:\/\//i.test(url || "");
 const uid = () => globalThis.crypto.randomUUID();
 const text = (v, max = 5000) => (typeof v === "string" ? v.slice(0, max) : "");
@@ -16,7 +17,7 @@ const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, "
 
 // type: inbox | idea | video | pin | link | note | file. planId varsa, qeyd həmin qovluqdadır (kodda qovluq "plan" adlanır).
 // file: əsl fayl store/<store>/<name> yolundadır.
-const TYPES = ["inbox", "idea", "video", "pin", "link", "note", "file"];
+const TYPES = ["inbox", "idea", "video", "pin", "link", "note", "file", "show"];
 const isStore = (id) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id || "");
 // Windows-un qəbul etmədiyi işarələr və adlar təmizlənir, uzantı saxlanılır.
 function fileName(raw) {
@@ -62,6 +63,7 @@ function cleanItem(d) {
     created: Number.isFinite(d.created) ? d.created : Date.now(),
     ...(cleanSpot(d.desk) && { desk: cleanSpot(d.desk) }),
     ...(d.type === "file" && { store: isStore(d.store) ? d.store : "", name: fileName(d.name), size: Number.isFinite(d.size) ? d.size : 0 }),
+    ...(d.type === "show" && { show: showKit.clean(d.show) }),
     ...(d.done === true && Number.isFinite(d.doneAt) && { doneAt: d.doneAt }),
     ...(d.type === "note" && { method: text(d.method, 20) || "free", body: cleanBody(d.body) || {}, edited: Number.isFinite(d.edited) ? d.edited : Date.now() }),
   });
@@ -89,7 +91,7 @@ function migrate(list) {
 
 // Eyni link təkrar saxlanılanda ikinci nüsxə yaranmır, köhnəsi yenilənir.
 function addItem(state, data) {
-  const old = data.url && data.type !== "note" && state.items.find((i) => i.url === data.url && i.type !== "note");
+  const old = data.url && data.type !== "note" && data.type !== "show" && state.items.find((i) => i.url === data.url && i.type !== "note" && i.type !== "show");
   if (!old) { const item = newItem(data); state.items.unshift(item); return item; }
   if (data.type === "inbox" && !data.planId) delete data.type;
   const { note, links, ...rest } = data;

@@ -21,6 +21,7 @@ native.onPetRun((cmd, arg) => {
   if (cmd === "rest") startFocus(+arg || 5, true);
   if (cmd === "focus-stop") stopFocus();
   if (cmd === "focus-pause") pauseFocus();
+  if (cmd === "show-tick") { const i = byId(arg); if (i?.show && !i.done) { Show.tick(i); commit(); } }
   if (cmd === "today-add") addToday(String(arg).trim().slice(0, 200));
   if (cmd === "today-tick") { const r = today().find((x) => x.id === arg); if (r) tickToday(r); }
 });

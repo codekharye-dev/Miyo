@@ -42,7 +42,7 @@ const doneToggle = (n) => n > 0 && btn(showDone ? "Bitənləri gizlət" : `Bitə
 const split = (items) => [items.filter((i) => !i.done), items.filter((i) => i.done)];
 
 const pages = {
-  calendar: () => calendarPage(), files: () => filesPage(), snips: () => snipsPage(), updates: () => updatesPage(), phone: () => phonePage(),
+  calendar: () => calendarPage(), files: () => filesPage(), snips: () => snipsPage(), updates: () => updatesPage(), phone: () => phonePage(), shows: () => showsPage(),
   home,
   inbox() {
     const items = inbox();
@@ -143,7 +143,7 @@ function drawSide() {
   $("side").replaceChildren(...[
     h("button.brand", { type: "button", title: "Miyo-nun otağı", onclick: wardrobe }, h("img", { src: "miyo.svg", alt: "" }), "Miyo"),
     nav("home", "Ev", "house"), h("div.split"),
-    nav("inbox", "Gələnlər", "inbox", inbox().length, true), nav("ideas", "İdeyalar", "lightbulb", open("idea")), nav("videos", "Videolar", "play", open("video")), h("div.split"),
+    nav("inbox", "Gələnlər", "inbox", inbox().length, true), nav("ideas", "İdeyalar", "lightbulb", open("idea")), nav("videos", "Videolar", "play", open("video")), nav("shows", "Siyahım", "clapperboard", shows().filter((i) => i.show.fresh).length, true), h("div.split"),
     nav("calendar", "Təqvim", "calendar-days", soonList(1).length), nav("plans", "Qovluqlar", "folder", rootPlans().filter((p) => !p.done).length),
     ...state.plans.filter((p) => !p.done).slice(0, 6).map((p) => h("button.nav.drop-plan", { ...drops({ planId: p.id }), style: `--pc:${hue(p.name)}`, onclick: () => go("plans", p.id) }, h("span.cut", {}, p.name))),
     nav("notes", "Notlar", "notebook-pen", open("note")), nav("files", "Fayllar", "paperclip", open("file")), h("div.split"),

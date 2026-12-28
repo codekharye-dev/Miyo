@@ -64,12 +64,13 @@ function place(p, id, spot) {
 }
 function thing(i) {
   if (i.type === "file") return isPic(i.name) ? h("span.photo", {}, h("img", { src: picUrl(i), alt: "", draggable: false, loading: "lazy" })) : paperIcon(i);
+  if (i.type === "show") return h("span.ticket.poster", { style: `--pc:${hue(i.title)}` }, h("b", { style: "font-size:9px;padding:6px" }, i.title), i.show.poster && h("img", { src: i.show.poster, alt: "", draggable: false, loading: "lazy", referrerpolicy: "no-referrer", onerror: (e) => e.target.remove() }));
   if (i.type === "note") return h("span.jot", {}, ico(methodOf(i.method).icon), h("i"), h("i"), h("i"));
   if (i.type === "idea" && !i.url) return h("span.stick", { class: `s${[...i.id].reduce((n, c) => n + c.charCodeAt(0), 0) % 4}` }, i.note || label(i));
   if (i.type === "video") return h("span.clip", { style: `--fc:${hue(label(i))}` }, thumb(i), h("span.playb", {}, ico("play")));
   return h("span.webcard", {}, fav(i), h("small", {}, hostOf(i.url)));
 }
-const useThing = (i) => (i.type === "file" ? openFile(i) : i.url && i.type !== "idea" && i.type !== "note" ? openLinks([i]) : openItem(i.id));
+const useThing = (i) => (i.type === "file" ? openFile(i) : i.url && i.type !== "idea" && i.type !== "note" && i.type !== "show" ? openLinks([i]) : openItem(i.id));
 function deskPage(p) {
   const things = deskThings(p), links = inPlan(p).filter((i) => !i.done && i.type !== "note").flatMap(allLinks), up = planOf(p.parent), done = p.steps.filter((s) => s.done).length, finished = inPlan(p).filter((i) => i.done).length;
   const showList = listOpen === null ? p.steps.length > 0 : listOpen;

@@ -6,6 +6,7 @@ const { isWeb, isFile, addItem, videoId, isStore, isPic, fileName } = require(".
 const data = require("./lib/data.js");
 const web = require("./lib/web.js");
 const { serve } = require("./lib/server.js");
+const film = require("./lib/film.js"), Show = require("./lib/show.js");
 const { createPhone } = require("./lib/phone.js");
 const local = require("./lib/local.js");
 const Cal = require("./lib/calendar.js");
@@ -208,11 +209,26 @@ const phone = createPhone({
   root: __dirname, keyFile: () => path.join(data.dir(), "phone.key"), onError: (e) => console.error("Telefon:", e),
   api: {
     keep: async (job, plan) => { const mine = lastKeep, r = await petKeep(job, plan); lastKeep = mine; if (r.message) pet?.say(`Telefondan gəldi. ${r.message}`, 6000); return r; },
-    state: () => { const { rows, agenda, recent } = petInfo(); return { rows, agenda, recent: recent.map((r) => ({ ...r, link: itemOf(r.id)?.url || "" })), plans: state.plans.filter((p) => !p.done).slice(0, 60).map(({ id, name }) => ({ id, name })), host: phone.info().host, port: phone.info().port }; },
+    state: () => { const { rows, agenda, recent } = petInfo(); const lib = state.items.filter((i) => i.type === "show" && !i.done), small = (i) => ({ id: i.id, t: i.title, sub: i.show.kind === "serial" && i.show.seen ? `${Show.code(Show.next(i.show))}, qalıb ${Show.left(i.show)}` : [i.show.year || "", i.show.kind === "serial" ? "Serial" : "Film"].filter(Boolean).join(", "), poster: i.show.poster, fresh: i.show.fresh, now: Show.status(i) === "on" }); return { shows: [...lib.filter((i) => Show.status(i) === "on").sort((a, b) => b.show.last - a.show.last), ...lib.filter((i) => Show.status(i) === "want")].slice(0, 60).map(small), rows, agenda, recent: recent.map((r) => ({ ...r, link: itemOf(r.id)?.url || "" })), plans: state.plans.filter((p) => !p.done).slice(0, 60).map(({ id, name }) => ({ id, name })), host: phone.info().host, port: phone.info().port }; },
     file: (id) => { const i = itemOf(id), p = i?.type === "file" && data.storePath(i); return p && fs.existsSync(p) ? p : ""; },
-    act: async (cmd, arg) => { if (!["today-add", "today-tick"].includes(cmd) || typeof arg !== "string") return false; win.webContents.send("pet-run", cmd, arg.slice(0, 300)); await new Promise((r) => setTimeout(r, 250)); },
+    act: async (cmd, arg) => { if (!["today-add", "today-tick", "show-tick"].includes(cmd) || typeof arg !== "string") return false; win.webContents.send("pet-run", cmd, arg.slice(0, 300)); await new Promise((r) => setTimeout(r, 250)); },
   },
 });
+// Baxılan serialların yeni bölümü gündə bir dəfə yoxlanır, çıxanda pişik deyir.
+async function newEpisodes() {
+  const news = [];
+  for (const { id } of state.items.filter((i) => i.type === "show" && i.show.kind === "serial" && i.show.src && !i.show.drop && !i.show.ended && (i.show.on || i.done) && Date.now() - i.show.at > 20 * 36e5).slice(0, 40)) {
+    const old = itemOf(id), m = old && await film.more(old.show.src, "", true).catch(() => null), i = itemOf(id);
+    if (!m?.show || !i) continue;
+    const { eps, aired, soon, back, ended, at } = m.show, more = i.show.aired > 0 && aired > i.show.aired, all = i.show.seen >= i.show.aired;
+    Object.assign(i.show, { eps, aired, soon, back: back || i.show.back, ended, at });
+    if (more && all) { i.show.fresh = true; i.done = false; i.doneAt = null; i.show.on = true; news.push([i, `${i.title}: ${Show.code(Show.next(i.show))} çıxıb`]); }
+    changed();
+  }
+  if (!news.length) return;
+  const body = news.map(([, t]) => t).join("\n").slice(0, 240);
+  if (!pet?.say(body, 20e3, [{ text: "Bax", cmd: "open-item", arg: news[0][0].id }])) notify("Yeni bölüm", body);
+}
 let focusNow = { total: 0 };
 const itemOf = (id) => state.items.find((i) => i.id === id);
 const petInfo = () => {
@@ -232,6 +248,7 @@ function startPet() {
       run: (cmd, arg) => {
         if (cmd === "snooze") { pet.say("Yaxşı, 10 dəqiqədən sonra yenə deyəcəm.", 3000); addTimer(arg, 10); return changed(); }
         if (cmd === "timer-off") { state.settings.pet.timers = (state.settings.pet.timers || []).filter((t) => t.id !== arg); return changed(); }
+        if (cmd === "open-item") { show(); return win.webContents.send("show-item", arg); }
         win.webContents.send("pet-run", cmd, arg);
       },
       use: async (id) => { const i = itemOf(id); if (!i) return; if (i.type === "file") { const e = await openStored(i); if (e) pet.say(e); } else if (isWeb(i.url)) shell.openExternal(i.url); else { show(); win.webContents.send("show-item", id); } },
@@ -277,6 +294,7 @@ const handlers = {
   info: () => ({ version: app.getVersion(), changelog: require("./changelog.json"), hasToken: web.hasToken(), claude: !!claudeKey, startup: app.getLoginItemSettings().openAtLogin, win: WIN, mac: process.platform === "darwin" }),
   "update-state": () => updater.state(), "update-check": () => updater.check(), "update-load": () => updater.load(), "update-cancel": () => updater.cancel(), "update-apply": () => updater.apply(),
   shot, hide: () => win.hide(),
+  "show-search": (q, hint) => film.search(String(q || "").slice(0, 200), hint || {}), "show-more": (src, q) => film.more(String(src || ""), String(q || "")),
   phone: () => phone.info(), "phone-new": () => { phone.renew(); return phone.info(); },
   "phone-set": async (on) => { const error = on ? await phone.start() : (phone.stop(), ""); return { ...phone.info(), error }; },
   "focus-now": (f) => { focusNow = f; pet?.refresh(); },
@@ -388,6 +406,7 @@ takeOver(app).then((mine) => {
     globalShortcut.register("Control+Alt+S", quickAdd);
     globalShortcut.register("Control+Alt+X", shot);
     globalShortcut.register("Control+Alt+V", snips);
+    setTimeout(newEpisodes, 45e3); setInterval(newEpisodes, 3 * 36e5);
     if (phone.wanted()) phone.start().then((e) => { if (e) console.error(e); });
     globalShortcut.register("Control+Alt+M", () => { if (!pet?.summon()) quickAdd(); });
     setInterval(remind, 20e3); setInterval(petTimers, 1000);

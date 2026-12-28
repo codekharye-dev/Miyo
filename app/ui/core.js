@@ -92,7 +92,7 @@ function change(message, fn) {
   if (message) toast(message, () => { Object.assign(state, before); commit(); });
 }
 
-const NAMES = { inbox: "Gələnlər", idea: "İdeyalar", video: "Videolar", pin: "Daimi", link: "Linklər", note: "Notlar", file: "Fayllar" };
+const NAMES = { inbox: "Gələnlər", idea: "İdeyalar", video: "Videolar", pin: "Daimi", link: "Linklər", note: "Notlar", file: "Fayllar", show: "Siyahım" };
 function moveTo(ids, type, planId = null) {
   const n = ids.length;
   change(planId ? `${n} şey "${planOf(planId).name}" qovluğuna qoyuldu` : `${n} şey ${NAMES[type]} bölməsinə keçdi`, () => {

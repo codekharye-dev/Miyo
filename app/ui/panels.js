@@ -3,6 +3,7 @@ function closeDrawer() { itemOpen = null; $("drawer").hidden = true; }
 function openItem(id, panel) {
   const i = byId(id);
   if (!i) return;
+  if (i.type === "show") return film(id);
   const note = i.type === "note";
   if (note && !panel) return openNote(id);
   itemOpen = id;
@@ -110,8 +111,9 @@ function palette(only) {
   loadRates().then(() => draw());
   const mine = sortedSnips().map((x) => ({ n: x.title, q: `${x.title} ${x.tag} ${x.text} mətn`, k: x.tag || "Mətn", el: () => ico("quote"), run: () => useSnip(x) }));
   const all = texts ? mine : [
-    ...[["Ev", "house", "home"], ["Gələnlər", "inbox", "inbox"], ["İdeyalar", "lightbulb", "ideas"], ["Qovluqlar", "folder", "plans"], ["Fayllar", "paperclip", "files"], ["Təqvim", "calendar-days", "calendar"], ["Notlar", "notebook-pen", "notes"], ["Hazır mətnlər", "quote", "snips"], ["Yeniliklər", "download", "updates"], ["Videolar", "play", "videos"], ["Alətlər", "wrench", "tools"], ["Tab tarixçəsi", "history", "tabs"], ...(state.settings.github ? [["GitHub", "github", "github"]] : [])].map(([n, ic, v]) => ({ n, q: n, k: "Bölmə", el: () => ico(ic), run: () => go(v) })),
+    ...[["Ev", "house", "home"], ["Gələnlər", "inbox", "inbox"], ["İdeyalar", "lightbulb", "ideas"], ["Qovluqlar", "folder", "plans"], ["Fayllar", "paperclip", "files"], ["Təqvim", "calendar-days", "calendar"], ["Notlar", "notebook-pen", "notes"], ["Hazır mətnlər", "quote", "snips"], ["Yeniliklər", "download", "updates"], ["Videolar", "play", "videos"], ["Siyahım", "clapperboard", "shows"], ["Telefon", "smartphone", "phone"], ["Alətlər", "wrench", "tools"], ["Tab tarixçəsi", "history", "tabs"], ...(state.settings.github ? [["GitHub", "github", "github"]] : [])].map(([n, ic, v]) => ({ n, q: n, k: "Bölmə", el: () => ico(ic), run: () => go(v) })),
     { n: "Yeni qovluq", q: "yeni qovluq plan", k: "Əməliyyat", el: () => ico("plus"), run: () => askPlan((id) => go("plans", id)) }, { n: "Gələnləri ayır", q: "gələnləri ayır", k: "Əməliyyat", el: () => ico("layers"), run: sortInbox }, { n: "Ayarlar", q: "ayarlar tema", k: "Əməliyyat", el: () => ico("settings"), run: settings },
+    { n: "Film və ya serial əlavə et", q: "film serial kino əlavə et siyahım netflix", k: "Əməliyyat", el: () => ico("clapperboard"), run: () => addShow() }, { n: "Nə izləyim?", q: "nə izləyim film serial seç", k: "Əməliyyat", el: () => ico("shuffle"), run: pickFilm },
     { n: "Ekran şəkli çək", q: "ekran şəkli çək screenshot", k: "Ctrl Alt X", el: () => ico("camera"), run: () => native.shot() }, { n: "Təqvimə yaz", q: "təqvimə yaz hadisə imtahan dərs", k: "Əməliyyat", el: () => ico("calendar-days"), run: () => eventDialog(null, dayKey()) },
     ...mine, ...state.events.filter((e) => !e.done).map((e) => ({ n: e.title, q: `${e.title} ${e.place} ${e.note} təqvim`, k: Cal.KINDS[e.kind].name, el: () => ico("calendar-days"), run: () => eventDialog(e, Cal.next(e, dayKey(), base()) || e.date) })),
     ...shownTools().map((t) => ({ n: t.name, q: `${t.name} ${t.hint} alət`, k: "Alət", el: () => ico(t.icon), run: () => openTool(t.id) })),

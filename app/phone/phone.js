@@ -45,7 +45,7 @@ $("files").onchange = async (e) => {
   busy = "file"; draw();
   try { let r; for (const [n, f] of files.entries()) r = await up(f, n + 1, files.length); fed(files.length > 1 ? `${files.length} fayl kompüterdədir` : r.message); } catch (err) { busy = ""; draw(); toast(err.message); }
 };
-const TABS = [["box", "Qutu", "package"], ["today", "Bu gün", "list-checks"], ["pc", "Kompüterdən", "download"]];
+const TABS = [["box", "Qutu", "package"], ["today", "Bu gün", "list-checks"], ["shows", "Siyahım", "clapperboard"], ["pc", "Kompüterdən", "download"]];
 const KIND = { file: "paperclip", video: "video", idea: "lightbulb", pin: "pin" };
 const pages = {
   box() {
@@ -62,6 +62,11 @@ const pages = {
     return [h("h1", {}, "Bu gün"), data.agenda.length > 0 && h("div.list", {}, data.agenda.map((e) => h("div.row", {}, ico("clock"), h("span.t", {}, [e.t, e.place].filter(Boolean).join(", ")), h("b", {}, e.time || "bu gün")))),
       data.rows.length > 0 && h("div.list", {}, data.rows.map((r) => h("button.row", { role: "checkbox", "aria-checked": String(r.done), onclick: () => { r.done = !r.done; draw(); act("today-tick", r.id); } }, h("span.tick", {}, ico("check")), h("span.t", {}, r.t)))),
       h("form", { onsubmit: (e) => { e.preventDefault(); const v = input.value.trim(); if (v) { input.value = todo = ""; act("today-add", v); } } }, input)];
+  },
+  shows() {
+    const card = (s) => h("div.film", {}, h("div.pic", {}, h("b", {}, s.t), s.poster && h("img", { src: s.poster, alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: (e) => e.target.remove() }), s.fresh && h("span", {}, "Yeni bölüm")), h("strong", {}, s.t), h("small", {}, s.sub), s.now && h("button.btn.plain", { onclick: () => act("show-tick", s.id) }, ico("check"), "Baxdım"));
+    const on = data.shows.filter((s) => s.now), want = data.shows.filter((s) => !s.now);
+    return [h("h1", {}, "Siyahım"), !data.shows.length && h("p", {}, "Siyahın boşdur. Kompüterdə Siyahım bölməsindən film və serial əlavə et."), on.length > 0 && [h("h2", {}, "Davam et"), h("div.films", {}, on.map(card))], want.length > 0 && [h("h2", {}, "İzləyəcəklərim"), h("div.films", {}, want.map(card))]];
   },
   pc() {
     return [h("h1", {}, "Kompüterdən"), h("p.soft", {}, "Miyo-ya son atdıqların. Faylı telefona yükləyə bilərsən."),

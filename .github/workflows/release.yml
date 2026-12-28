@@ -24,6 +24,9 @@ jobs:
           npm test
           npm run build:win
           npm run build:claude
+      - name: Film mənbələrini yoxla
+        continue-on-error: true
+        run: node test/live.mjs
       - name: Paketləri hazırla
         run: |
           $root = "dist/Miyo-win32-x64"

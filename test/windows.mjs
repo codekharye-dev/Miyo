@@ -73,6 +73,13 @@ $p=New-Object W+P; $p.X=${b[0] + 41}; $p.Y=${b[1] + 50}; $h=[W]::GetAncestor([W]
   await p.run("pet.size(true)"); await sleep(500); ok("böyüyür", (await box())[2] === 113); await p.run("pet.size(false)"); await sleep(500);
   await m.run("state.items = state.items.filter((i) => !['file', 'video'].includes(i.type)); persist()");
 }
+// Telefon qapısı əsl Windows-da: açılır, açarla yazılır, söndürülür.
+async function tel(m) {
+  const r = await m.run("native.phoneSet(true)"), at = `http://127.0.0.1:${r.port}`; ok(`telefon qapısı açılır (${r.ips.length} ünvan)`, r.on && !r.error && r.key.length > 20);
+  const send = await fetch(`${at}/api/file?name=${encodeURIComponent("şəkil 1.txt")}`, { method: "POST", headers: { "X-Miyo": r.key }, body: "telefon" }), said = await send.json(); ok(`telefondan fayl gəlir (${said.message})`, send.status === 200);
+  ok("açarsız bağlıdır", (await fetch(`${at}/api/state`)).status === 403);
+  await m.run("native.phoneSet(false)"); await m.run("state.items = state.items.filter((i) => i.type !== 'file'); persist()");
+}
 async function update(m) {
   await m.run("state.settings.welcomed = true; if ($('modal').open) $('modal').close(); go('updates'); persist()");
   ok("yeni versiya tapılır", (await m.run("native.updateCheck().then((s) => s.phase + ' ' + s.up?.version)")) === `found ${version}`);
@@ -106,6 +113,7 @@ try {
   let m = await open();
   await m.run("capture('Yenilənəndə itməsin')"); await m.run("go('home')"); await m.shot("0-ev"); await m.run("go('calendar')"); await m.shot("0-teqvim");
   await pet(m);
+  await tel(m);
   await update(m);
   m.run("native.updateApply()").catch(() => {});
   await until(() => JSON.parse(fs.readFileSync(path.join(data, "data.json"))).settings.lastVersion === version, 90, "yeni versiya açılmadı");

@@ -16,6 +16,8 @@
 - **Miyo-nun otağı.** Ana səhifədə günün vaxtına görə dəyişən pəncərə, hər gün girdiyin saytların rəfi və bu günün işləri var. Bitirdiyin hər iş həftəyə pəncə izi qoyur və Miyo-ya yeni geyim açır. Dörd otaq rəngi, hərəsinin açıq və tünd görünüşü.
 - **Sürüşdür, yerinə düşsün.** Linki, ideyanı, videonu və ya notu tutub qovluğa, bölməyə və ya "Bu gün" siyahısına at.
 - **Miyo ekranında gəzir.** Sol klik və ya `Ctrl+Alt+M` qutusunu açır: Ctrl+V bas və ya sürüşdür, şəkil, fayl, link və mətn yerinə düşsün. "20 dəq çay" yazsan xatırladır, "sabah 14:00 lab" yazsan təqvimə qoyur. Bu günün işləri, son atılanlar və fokus taymeri də oradadır. Siçan çarxı ölçüsünü dəyişir, sağ klik menyu, iki klik appı açır.
+- **Siyahım.** Filmlər və seriallar afişa ilə: qaldığın bölüm, qiymətin, yeni bölüm xəbəri, "Nə izləyim?" və ilin yekunu. Siyahını yapışdıra və ya Netflix-in `NetflixViewingHistory.csv` faylını verə bilərsən. Məlumat TVmaze (CC BY-SA) və Vikipediyadandır, açar lazım deyil.
+- **Telefon.** QR kodu oxut, linki, şəkli və faylı eyni Wi-Fi ilə qutuya at. iPhone-un Paylaş düyməsinə də əlavə olunur. Bu günün işləri, Siyahım və kompüterdəki fayllar telefonda açılır.
 - **Qovluqlar.** Hər qovluq bir iş masasıdır: bir ideyanın faylları, şəkilləri, linkləri, notları, kiçik kağızları və görüləcək işləri yanaşı durur. İstədiyin yerə çəkirsən, içində qovluq açırsan.
 - **Fayllar.** Miyo-ya atdığın bütün şəkil və sənədlər günlərə görə.
 - **İdeyalar.** Bir fikrə bir neçə link bağlanır. Köhnə ideyaları Miyo özü yada salır.
@@ -35,6 +37,8 @@
 ![Not alma metodları](docs/notlar.png)
 
 ![İmtahan yoxlaması](docs/imtahan.png)
+
+![Siyahım](docs/siyahim.png)
 
 ![Ekrandakı Miyo](docs/pisik.png)
 
