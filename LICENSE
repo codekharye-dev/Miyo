@@ -1,0 +1,49 @@
+Miyo
+Copyright (c) 2026 codekharye-dev. Bütün hüquqlar qorunur. All rights reserved.
+
+AZƏRBAYCANCA
+
+Miyo-nun kodu, dizaynı, adı, loqosu, Miyo pişiyi və bütün şəkilləri müəllifə məxsusdur.
+
+İcazə verilir:
+- Miyo-nu bu reponun rəsmi "Releases" bölməsindən pulsuz endirib şəxsi məqsədlə
+  işlətmək və həmin nüsxəni öz kompüterində saxlamaq.
+- Kodu GitHub-da oxumaq.
+
+Müəllifin yazılı icazəsi olmadan qadağandır:
+- Kodu, dizaynı və ya şəkilləri tam və ya hissə-hissə kopyalayıb başqa layihədə
+  işlətmək.
+- Dəyişdirilmiş və ya adı dəyişdirilmiş versiyasını yaymaq.
+- Miyo-nu başqa yerdə yenidən dərc etmək, satmaq və ya öz işin kimi təqdim etmək.
+- Miyo adını, loqosunu və pişiyini istifadə etmək.
+
+İcazə almaq üçün: https://github.com/codekharye-dev/Miyo/issues
+
+ENGLISH
+
+The source code, design, name, logo, Miyo cat character and all artwork in this
+repository belong to the author.
+
+You may:
+- download Miyo free of charge from the official Releases page of this
+  repository, use it for personal purposes and keep that copy on your computer;
+- read the source code on GitHub.
+
+Without prior written permission from the author you may not:
+- copy the code, design or artwork, in whole or in part, into another project;
+- distribute modified or renamed versions;
+- republish or sell Miyo, or present it as your own work;
+- use the Miyo name, logo or cat character.
+
+To ask for permission: https://github.com/codekharye-dev/Miyo/issues
+
+This repository is public only so that Miyo can be downloaded and its code can be
+read. Nothing here limits rights that GitHub's Terms of Service give to GitHub
+users (such as viewing and forking within GitHub) or rights granted by law.
+
+Third-party components keep their own licenses and are not covered by this
+notice: Electron (MIT), pdf-lib (MIT), qrcode-generator (MIT), Lucide icons (ISC),
+Onest and Unbounded fonts (OFL).
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. TO THE EXTENT
+PERMITTED BY LAW, THE AUTHOR IS NOT LIABLE FOR ANY DAMAGES ARISING FROM ITS USE.

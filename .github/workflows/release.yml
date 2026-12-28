@@ -32,6 +32,7 @@ jobs:
           $root = "dist/Miyo-win32-x64"
           Copy-Item -Recurse extension "$root/extension"
           Copy-Item dist/Miyo.mcpb, README.md "$root/"
+          Copy-Item LICENSE "$root/MIYO-LICENSE.txt"
           Copy-Item app/icons/icon.ico "$root/resources/miyo.ico"
           Compress-Archive -Path $root -DestinationPath Miyo-win.zip
           # Kiçik paket: mühərrik (Electron) dəyişməyəndə yalnız bunlar yenilənir.

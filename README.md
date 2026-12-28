@@ -2,6 +2,12 @@
 
 # Miyo
 
+> [!IMPORTANT]
+> **© 2026 codekharye-dev. Bütün hüquqlar qorunur.**
+> Miyo-nu [Releases](https://github.com/codekharye-dev/Miyo/releases/latest) bölməsindən pulsuz endirib şəxsi məqsədlə işlədə bilərsən. Kodu, dizaynı, adı və Miyo pişiyini icazəsiz kopyalamaq, dəyişib yaymaq və ya öz işin kimi təqdim etmək qadağandır.
+>
+> **All rights reserved.** Free to download and use personally. Copying, modifying, redistributing or rebranding the code, design, name or cat character without written permission is not allowed. See [LICENSE](LICENSE).
+
 "Yadımda qalsın" deyə açıq saxladığın tablar üçün qutu. Linki niyə lazım olduğu ilə birlikdə saxla, tabı rahat bağla.
 
 ![Ev səhifəsi](docs/ev.png)
@@ -76,3 +82,5 @@ npm run build:win
 - [ ] iPhone və cihazlar arası sinxronizasiya
 
 İkonlar: [Lucide](https://lucide.dev) (ISC). Şriftlər: Onest və Unbounded (OFL). Kitabxanalar: pdf-lib və qrcode-generator (MIT).
+
+© 2026 codekharye-dev. Bütün hüquqlar qorunur. Şərtlər: [LICENSE](LICENSE). Yuxarıdakı ikon, şrift və kitabxanalar öz lisenziyaları ilə qalır.
