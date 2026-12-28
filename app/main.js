@@ -6,6 +6,7 @@ const { isWeb, isFile, addItem, videoId, isStore, isPic, fileName } = require(".
 const data = require("./lib/data.js");
 const web = require("./lib/web.js");
 const { serve } = require("./lib/server.js");
+const { createPhone } = require("./lib/phone.js");
 const local = require("./lib/local.js");
 const Cal = require("./lib/calendar.js");
 const { createUpdater } = require("./lib/update.js");
@@ -202,6 +203,16 @@ function petUndo() {
   changed();
   return k.text || "";
 }
+// ---- Telefon: eyni qutu, yalnız Wi-Fi ilə
+const phone = createPhone({
+  root: __dirname, keyFile: () => path.join(data.dir(), "phone.key"), onError: (e) => console.error("Telefon:", e),
+  api: {
+    keep: async (job, plan) => { const mine = lastKeep, r = await petKeep(job, plan); lastKeep = mine; if (r.message) pet?.say(`Telefondan gəldi. ${r.message}`, 6000); return r; },
+    state: () => { const { rows, agenda, recent } = petInfo(); return { rows, agenda, recent: recent.map((r) => ({ ...r, link: itemOf(r.id)?.url || "" })), plans: state.plans.filter((p) => !p.done).slice(0, 60).map(({ id, name }) => ({ id, name })), host: phone.info().host, port: phone.info().port }; },
+    file: (id) => { const i = itemOf(id), p = i?.type === "file" && data.storePath(i); return p && fs.existsSync(p) ? p : ""; },
+    act: async (cmd, arg) => { if (!["today-add", "today-tick"].includes(cmd) || typeof arg !== "string") return false; win.webContents.send("pet-run", cmd, arg.slice(0, 300)); await new Promise((r) => setTimeout(r, 250)); },
+  },
+});
 let focusNow = { total: 0 };
 const itemOf = (id) => state.items.find((i) => i.id === id);
 const petInfo = () => {
@@ -266,6 +277,8 @@ const handlers = {
   info: () => ({ version: app.getVersion(), changelog: require("./changelog.json"), hasToken: web.hasToken(), claude: !!claudeKey, startup: app.getLoginItemSettings().openAtLogin, win: WIN, mac: process.platform === "darwin" }),
   "update-state": () => updater.state(), "update-check": () => updater.check(), "update-load": () => updater.load(), "update-cancel": () => updater.cancel(), "update-apply": () => updater.apply(),
   shot, hide: () => win.hide(),
+  phone: () => phone.info(), "phone-new": () => { phone.renew(); return phone.info(); },
+  "phone-set": async (on) => { const error = on ? await phone.start() : (phone.stop(), ""); return { ...phone.info(), error }; },
   "focus-now": (f) => { focusNow = f; pet?.refresh(); },
   "pet-on": (on) => { state.settings.pet.on = !!on; data.save(state); if (on) pet.show(); else pet.hide(); }, "pet-look-again": () => pet?.refit(),
   quit: () => app.quit(),
@@ -375,6 +388,7 @@ takeOver(app).then((mine) => {
     globalShortcut.register("Control+Alt+S", quickAdd);
     globalShortcut.register("Control+Alt+X", shot);
     globalShortcut.register("Control+Alt+V", snips);
+    if (phone.wanted()) phone.start().then((e) => { if (e) console.error(e); });
     globalShortcut.register("Control+Alt+M", () => { if (!pet?.summon()) quickAdd(); });
     setInterval(remind, 20e3); setInterval(petTimers, 1000);
     updater = createUpdater({ get: (url, o) => net.fetch(url, o), version: app.getVersion(), electron: process.versions.electron, dir: path.join(data.dir(), "update"), appDir: path.dirname(process.execPath), can: WIN && app.isPackaged, send: (s) => { if (!win.isDestroyed()) win.webContents.send("update", s); }, quit: () => app.quit() });
