@@ -85,9 +85,10 @@ let todo = "";
 function hintFor(v) { const t = v.trim(); if (!t || t.includes("\n") || /https?:/i.test(t)) return ""; const s = Cal.timer(t), e = !s && !planOf(dest) && Cal.parse(t); return s ? `Təqvimə: ${s.min} dəqiqə sonra, ${s.title}` : e?.found ? `Təqvimə: ${dayName(e.date)}${e.time ? `, ${e.time}` : ""}, ${e.title}` : ""; }
 function installCard() {
   if (N) return fresh && h("section.tip", {}, h("img", { src: "icon-180.png", alt: "", width: 52, height: 52 }), h("div", {}, h("strong", {}, `Yeni Miyo.apk var: ${fresh}`), h("p", {}, "Üstünə quraşdır, qeydlərin yerində qalır."), h("div.wrap", {}, btn("Yüklə", "download", () => N.call("open", { url: APK }), "main"))));
+  if (android) return h("section.tip", {}, h("img", { src: "icon-180.png", alt: "", width: 52, height: 52 }), h("div", {}, h("strong", {}, "Miyo-nu telefona qur"), h("p", {}, "Yüklə, açılan faylı bas, soruşsa bu brauzerə icazə ver. Xatırlatmalar və Paylaş düyməsi yalnız appda işləyir."), h("div.wrap", {}, h("a.btn.main", { href: APK }, ico("download"), "Miyo.apk yüklə"))));
   if (alone || my.hideInstall) return null;
-  return h("section.tip", {}, h("img", { src: "icon-180.png", alt: "", width: 52, height: 52 }), h("div", {}, h("strong", {}, android ? "Miyo-nu telefona qur" : "Miyo-nu ana ekrana qoy"), h("p", {}, android ? "Yüklə, açılan faylı bas, soruşsa bu brauzerə icazə ver. Xatırlatmalar və Paylaş düyməsi yalnız appda işləyir." : ios ? "Safari-də Paylaş düyməsini bas, \"Add to Home Screen\" seç. Sonra Miyo-nu ordan aç: qeydlərin orada qalacaq." : "App kimi açılsın, internetsiz də işləsin."),
-    h("div.wrap", {}, android && h("a.btn.main", { href: APK }, ico("download"), "Miyo.apk yüklə"), !ios && !android && installer && btn("Qur", "download", async () => { installer.prompt(); installer = null; draw(); }, "main"), btn("Sonra", null, () => { my.hideInstall = true; keepMy(); draw(); }))));
+  return h("section.tip", {}, h("img", { src: "icon-180.png", alt: "", width: 52, height: 52 }), h("div", {}, h("strong", {}, "Miyo-nu ana ekrana qoy"), h("p", {}, ios ? "Safari-də Paylaş düyməsini bas, \"Add to Home Screen\" seç. Sonra Miyo-nu ordan aç: qeydlərin orada qalacaq." : "App kimi açılsın, internetsiz də işləsin."),
+    h("div.wrap", {}, !ios && h("a.btn", { href: APK }, ico("download"), "Android: Miyo.apk"), !ios && installer && btn("Qur", "download", async () => { installer.prompt(); installer = null; draw(); }, "main"), btn("Sonra", null, () => { my.hideInstall = true; keepMy(); draw(); }))));
 }
 let fresh = "";
 // ---- Android: xatırlatmalar, başqa appdan gələnlər, geri düyməsi
@@ -153,6 +154,7 @@ const pages = {
       h("p", {}, !my.code ? "Qeydlərin, siyahın, təqvimin və faylların hər iki tərəfdə eyni olsun. Hesab lazım deyil, məlumat birbaşa iki cihazın arasında şifrəli gedir." : s.on ? `Son dəfə ${s.last ? ago(s.last) : "indi"}. Dəyişiklik dərhal o biri tərəfə keçir.` : `${s.last ? `Son sinxron ${ago(s.last)}. ` : ""}Kompüterdə Miyo açılanda özü qoşulacaq. O vaxta qədər yazdıqların burada qalır.`),
       my.code ? h("div.wrap", {}, btn("Yenidən yoxla", "refresh-cw", () => { connect(); draw(); }), btn("Ayır", "x", () => sheet("Kompüterdən ayrılsın?", [h("p", {}, "Telefondakı qeydlər silinmir, sadəcə sinxron dayanır."), btn("Ayır", null, () => { my.code = ""; my.last = 0; keepMy(); connect(); $("sheet").close(); draw(); }, "dark")]))) : btn("Kompüteri qoş", "smartphone", pairSheet, "dark")),
       installCard(), h("section.card", {}, h("strong", {}, "Görünüş"), h("div.seg", {}, [["system", "Sistem"], ["light", "Açıq"], ["dark", "Tünd"]].map(([v, t]) => h("button", { "aria-pressed": String(my.theme === v), onclick: () => { my.theme = v; keepMy(); paint(); draw(); } }, t)))),
+      !N && (ios || (!android && (alone || my.hideInstall))) && h("section.card", {}, h("strong", {}, "Android appı"), h("p", {}, ios ? "Bu, Android telefonlar üçündür. iPhone-da Miyo ana ekrandan işləyir." : "Miyo.apk faylını Android telefonda yüklə və aç."), h("div.wrap", {}, h("a.btn", { href: APK }, ico("download"), "Miyo.apk yüklə"))),
       h("section.card", {}, h("strong", {}, "Nüsxə"), h("p", {}, `Telefonda ${size} qeyd və ${state.events.length} hadisə var.`), h("div.wrap", {}, btn("Nüsxə saxla", "download", () => shareFile(`miyo-nusxe-${dayKey()}.json`, JSON.stringify({ items: state.items, plans: state.plans, events: state.events, snips: state.snips }), "application/json")), btn("Nüsxədən gətir", "upload", restore))),
       h("p.soft.tiny", {}, `Miyo ${VER}, ${N ? `Android ${N.version}` : "telefon"}. © 2026 codekharye-dev, bütün hüquqlar qorunur.`)];
   },
@@ -264,5 +266,9 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { sav
   const c = Link.cleanCode(location.hash), q = new URLSearchParams(location.search), sent = [q.get("u"), q.get("x"), q.get("t")].filter(Boolean).join(" ");
   if (location.hash || location.search) history.replaceState(null, "", location.pathname);
   if (sent) capture(sent); if (c && c !== my.code) handoff(c); else connect();
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator) {
+    // Köhnə nüsxə açılıbsa, yenisi hazır olan kimi səhifə özü təzələnir.
+    const had = !!navigator.serviceWorker.controller; let once = false; navigator.serviceWorker.addEventListener("controllerchange", () => { if (had && !once && !typing() && !$("sheet").open) { once = true; location.reload(); } });
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
 })();

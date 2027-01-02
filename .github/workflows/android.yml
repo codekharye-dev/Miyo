@@ -39,6 +39,7 @@ jobs:
         run: |
           curl -sSfLo Miyo.apk https://codekharye-dev.github.io/Miyo/Miyo.apk
           cmp Miyo.apk mobile/Miyo.apk
+          curl -sSf https://codekharye-dev.github.io/Miyo/app.js | cmp - dist/mobile/app.js && echo "OK   saytdakı app.js yenidir"
           $(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner verify --verbose --print-certs --min-sdk-version 26 Miyo.apk
       - name: KVM
         run: |
