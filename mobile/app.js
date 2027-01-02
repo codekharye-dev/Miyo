@@ -105,7 +105,7 @@ const askNotify = () => { if (N && !N.notify) N.call("notify"); };
 if (N) Object.assign(N.on, {
   notify: (m) => { N.notify = m.yes; if (!m.yes) toast("İcazə verilmədi. Telefon ayarlarında Miyo üçün bildirişləri aça bilərsən."); if (!typing()) draw(); },
   text: (m) => { $("sheet").open && $("sheet").close(); tab = "box"; const url = /https?:\/\/\S+/i.test(m.text); dest = ""; capture(url && m.title && !m.text.includes(m.title) ? `${m.text}\n${m.title}` : m.text); draw(); },
-  failed: (m) => toast(`${m.name}: alınmadı, fayl 120 MB-dan böyük ola bilər`), code: (m) => { const c = Link.cleanCode(m.code); if (c && c !== my.code) sheet("Kompüteri qoş", [h("p", {}, "Bu kodla açılan kompüter qeydlərini görəcək. Kodu öz kompüterindən götürmüsənsə, davam et."), h("p.bigcode", {}, Link.showCode(c)), btn("Qoş", "check", () => pairWith(c), "dark")]); },
+  failed: (m) => toast(`${m.name}: fayl oxunmadı, ya da 120 MB-dan böyükdür`), code: (m) => { const c = Link.cleanCode(m.code); if (c && c !== my.code) sheet("Kompüteri qoş", [h("p", {}, "Bu kodla açılan kompüter qeydlərini görəcək. Kodu öz kompüterindən götürmüsənsə, davam et."), h("p.bigcode", {}, Link.showCode(c)), btn("Qoş", "check", () => pairWith(c), "dark")]); },
   go: (m) => { $("sheet").open && $("sheet").close(); tab = m.to === "note" ? "notes" : m.to; draw(); if (m.to === "note") newNote(); },
   file: async (m) => {
     const r = await fetch(`__in/${m.file}`).catch(() => null), b = r?.ok && (await r.blob()); N.call("in-done", { file: m.file }); if (!b?.size) return toast(`${m.name}: fayl oxunmadı`);

@@ -31,7 +31,7 @@ if (signed) {
   sh(`am start -n ${A} -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'https://example.com/meqale'`); check("link paylaşılır", await until(() => js("state.items.some(i=>i.url==='https://example.com/meqale')")), await js("JSON.stringify(state.items)"));
   adb("push", "mobile/icon-512.png", "/sdcard/Download/sekil.png"); sh("content call --method scan_volume --uri content://media --arg external_primary"); await sleep(3);
   const id = sh("content query --uri content://media/external/file --projection _id:_display_name").match(/_id=(\d+), _display_name=sekil\.png/)?.[1];
-  sh(`am start -n ${A} -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM content://media/external/file/${id} --grant-read-uri-permission`);
+  sh(`am start -n ${A} -a android.intent.action.SEND -d content://media/external/file/${id} -t image/png --eu android.intent.extra.STREAM content://media/external/file/${id} --grant-read-uri-permission`);
   check("şəkil paylaşılır", await until(() => js(`state.items.some(i=>i.type==='file'&&i.name==='sekil.png'&&i.size===${fs.statSync("mobile/icon-512.png").size})`)), `${id} ${await js("JSON.stringify(state.items.map(i=>[i.name,i.size]))+document.body.innerText.slice(-200)")} ${adb("logcat", "-d", "-s", "Miyo:*", "chromium:*").slice(-900)}`);
   await sleep(1); shot("paylas");
   sh(`am start -n ${A} -a android.intent.action.SEND -t text/plain --eu android.intent.extra.STREAM file:///data/data/${P}/shared_prefs/alerts.xml`); await sleep(2); check("appın öz daxili faylı götürülmür", !(await js("state.items.some(i=>/alerts/.test(i.name||''))")));
@@ -42,7 +42,7 @@ if (signed) {
   sh("input keyevent KEYCODE_HOME"); await sleep(1); ws.close(); sh(`am kill ${P}`); sh("input keyevent KEYCODE_SLEEP"); await sleep(3); console.log("proses:", (() => { try { return sh(`pidof ${P}`).trim(); } catch { return "yoxdur"; } })());
   check("app bağlı, ekran sönülü: xatırlatma gəlir", await until(() => new RegExp(`NotificationRecord.*${P}`).test(sh("dumpsys notification --noredact")), 130), sh("dumpsys alarm").split("\n").filter((l) => l.includes(P)).slice(0, 6).join("\n"));
   sh("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; cmd statusbar expand-notifications"); await sleep(3); shot("xatirlatma"); check("xatırlatmada mətn və təxir düyməsi var", await until(() => { const u = ui(); return /ay/.test(u) && /10 dəq sonra/i.test(u); }, 8)); sh("cmd statusbar collapse");
-  sh("svc wifi disable; svc data disable"); await sleep(2); sh(`am force-stop ${P}`); sh(`am start -W -n ${A}`); await attach(); check("internetsiz açılır, qeydlər yerindədir", await until(() => js("state.items.length>=2"), 10)); sh("svc wifi enable; svc data enable");
+  sh("svc wifi disable; svc data disable"); await sleep(2); sh(`am force-stop ${P}`); sh(`am start -W -n ${A}`); await attach(); check("internetsiz açılır, qeydlər yerindədir", await until(() => js("state.items.length>=2").then((v) => v === true), 10), await js("JSON.stringify(state.items)")); sh("svc wifi enable; svc data enable");
   await js("tab='more';draw();scrollTo(0,0)"); await sleep(1); shot("miyo"); await js("tab='box';draw()");
   sh("cmd uimode night yes"); await sleep(3); shot("gece");
 }
