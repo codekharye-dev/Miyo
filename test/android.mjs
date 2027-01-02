@@ -1,6 +1,6 @@
 // Android appını emulyatorda sınayır: paylaşma, fayl, xatırlatma, geri düyməsi, internetsiz açılış.
-import { execFileSync } from "node:child_process"; import fs from "node:fs";
-const P = "io.github.codekharye_dev.miyo", A = `${P}/.Main`, signed = process.argv[2] === "true";
+import { execFileSync } from "node:child_process"; import fs from "node:fs"; import { createRequire } from "node:module";
+const CODE = createRequire(import.meta.url)("../app/lib/link.js").makeCode(), P = "io.github.codekharye_dev.miyo", A = `${P}/.Main`, signed = process.argv[2] === "true";
 const adb = (...a) => execFileSync("adb", a, { encoding: "utf8", maxBuffer: 6e7 }), sh = (c) => adb("shell", c), sleep = (s) => new Promise((ok) => setTimeout(ok, s * 1000));
 let bad = 0; const check = (n, ok, more = "") => { console.log(`${ok ? "OK  " : "XƏTA"} ${n} ${ok ? "" : more}`); if (!ok) bad++; };
 fs.mkdirSync("shots", { recursive: true });
@@ -13,7 +13,7 @@ async function attach() {
   const t = await until(async () => (await (await fetch("http://127.0.0.1:9333/json")).json()).find((x) => x.type === "page" && x.url.includes("/Miyo/")), 60);
   ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
   ws.onmessage = (e) => { const m = JSON.parse(e.data); wait.get(m.id)?.(m.result); wait.delete(m.id); };
-  await until(() => js("!!db && !!N?.version"), 40);
+  await until(() => js("!!db && !!N?.version && !!document.querySelector('#tabs button')").then((v) => v === true), 40); await sleep(1.5);
 }
 const js = (x) => Promise.race([new Promise((ok) => { const id = ++n; wait.set(id, (r) => ok(r?.exceptionDetails ? `! ${r.exceptionDetails.exception?.description}` : r?.result?.value)); ws.send(JSON.stringify({ id, method: "Runtime.evaluate", params: { expression: x, awaitPromise: true, returnByValue: true } })); }), sleep(8).then(() => null)]);
 const ui = () => { sh("uiautomator dump /sdcard/u.xml"); return sh("cat /sdcard/u.xml"); };
@@ -32,11 +32,11 @@ if (signed) {
   adb("push", "mobile/icon-512.png", "/sdcard/Download/sekil.png"); sh("content call --method scan_volume --uri content://media --arg external_primary"); await sleep(3);
   const id = sh("content query --uri content://media/external/file --projection _id:_display_name").match(/_id=(\d+), _display_name=sekil\.png/)?.[1];
   sh(`am start -n ${A} -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM content://media/external/file/${id} --grant-read-uri-permission`);
-  check("şəkil paylaşılır", await until(() => js(`state.items.some(i=>i.type==='file'&&i.name==='sekil.png'&&i.size===${fs.statSync("mobile/icon-512.png").size})`)), `${id} ${await js("JSON.stringify(state.items.map(i=>[i.name,i.size]))+document.body.innerText.slice(0,300)")}`);
+  check("şəkil paylaşılır", await until(() => js(`state.items.some(i=>i.type==='file'&&i.name==='sekil.png'&&i.size===${fs.statSync("mobile/icon-512.png").size})`)), `${id} ${await js("JSON.stringify(state.items.map(i=>[i.name,i.size]))+document.body.innerText.slice(-200)")} ${adb("logcat", "-d", "-s", "Miyo:*", "chromium:*").slice(-900)}`);
   await sleep(1); shot("paylas");
   sh(`am start -n ${A} -a android.intent.action.SEND -t text/plain --eu android.intent.extra.STREAM file:///data/data/${P}/shared_prefs/alerts.xml`); await sleep(2); check("appın öz daxili faylı götürülmür", !(await js("state.items.some(i=>/alerts/.test(i.name||''))")));
   await js("sheet('Sınaq',[h('p',{},'x')])"); sh("input keyevent KEYCODE_BACK"); check("geri düyməsi vərəqi bağlayır", await until(() => js("!$('sheet').open"), 6)); check("app açıq qalır", sh("dumpsys activity activities").match(/(topResumedActivity|ResumedActivity).*/)?.[0].includes(P));
-  sh(`am start -a android.intent.action.VIEW -d 'miyo://qos?k=ABCDEFGHJKMNPQRSTUVW' ${P}`); check("qoşulma linki kodu soruşur", await until(() => js("$('sheet').open && $('sheet').innerText.includes('ABCDE')"), 8), await js("$('sheet').innerText")); await js("$('sheet').close()");
+  sh(`am start -a android.intent.action.VIEW -d 'miyo://qos?k=${CODE}' ${P}`); check("qoşulma linki kodu soruşur", await until(() => js(`$('sheet').open && $('sheet').innerText.includes('${CODE.slice(0, 5)}')`), 8), await js("$('sheet').innerText")); await js("$('sheet').close()");
   sh(`pm grant ${P} android.permission.POST_NOTIFICATIONS`);
   await js("capture('1 dəq çay')"); await sleep(3); check("taymer zəngə qoyulur", /Miyo|miyo/.test(sh("dumpsys alarm").split("\n").filter((l) => l.includes(P)).join()), await js("JSON.stringify(state.events)"));
   sh("input keyevent KEYCODE_HOME"); await sleep(1); ws.close(); sh(`am kill ${P}`); sh("input keyevent KEYCODE_SLEEP"); await sleep(3); console.log("proses:", (() => { try { return sh(`pidof ${P}`).trim(); } catch { return "yoxdur"; } })());

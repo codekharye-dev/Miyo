@@ -260,7 +260,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { sav
   try { db = await openDb(); } catch { document.body.replaceChildren(h("p", { style: "padding:30px" }, "Bu brauzer yaddaşa icazə vermir. Gizli pəncərədirsə, adi pəncərədə aç.")); return; }
   try { const s = JSON.parse((await kv("state")) || "null"), l = JSON.parse((await kv("log")) || "null"); if (s) state = { ...state, ...Object.fromEntries(LISTS.map((k) => [k, (s[k] || []).map(CLEAN[k])])), settings: { ...state.settings, ...s.settings } }; if (l) log = l; my = { ...my, ...(await kv("my")) }; } catch (e) { console.error(e); }
   if (N) { const r = await N.call("ready"); if (r) Object.assign(N, r); planAlerts(); fetch("android.json", { cache: "no-store" }).then((x) => x.json()).then((x) => { if (x.code > N.code) { fresh = String(x.version); if (!typing()) draw(); } }).catch(() => {}); }
-  paint(); draw(); navigator.storage?.persist?.().catch(() => {});
+  paint(); draw(); if (N) requestAnimationFrame(() => requestAnimationFrame(() => N.call("shown"))); navigator.storage?.persist?.().catch(() => {});
   const c = Link.cleanCode(location.hash), q = new URLSearchParams(location.search), sent = [q.get("u"), q.get("x"), q.get("t")].filter(Boolean).join(" ");
   if (location.hash || location.search) history.replaceState(null, "", location.pathname);
   if (sent) capture(sent); if (c && c !== my.code) handoff(c); else connect();

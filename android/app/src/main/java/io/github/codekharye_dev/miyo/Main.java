@@ -37,6 +37,7 @@ public class Main extends Activity {
     private static final int PICK = 1, CAMERA = 2, NOTIFY = 3;
     private WebView web;
     private FrameLayout root;
+    private View cover;
     private ValueCallback<Uri[]> picker;
     private PermissionRequest cameraAsk;
     private JavaScriptReplyProxy page;
@@ -63,6 +64,14 @@ public class Main extends Activity {
         web.setBackgroundColor(Color.TRANSPARENT);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        // Səhifə hazır olana qədər boş ekran yox, Miyo görünür.
+        android.widget.ImageView cat = new android.widget.ImageView(this);
+        cat.setImageResource(R.mipmap.ic_front);
+        cat.setBackgroundColor(getColor(R.color.bg));
+        cat.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+        cover = cat;
+        root.addView(cover, new FrameLayout.LayoutParams(-1, -1));
+        cover.postDelayed(this::uncover, 8000);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -140,6 +149,7 @@ public class Main extends Activity {
             String id = m.optString("id");
             Object ok = true;
             switch (m.optString("do")) {
+                case "shown": uncover(); break;
                 case "ready": page = from; for (String w : waiting) from.postMessage(w); waiting.clear(); ok = new JSONObject().put("version", BuildConfig.VERSION_NAME).put("code", BuildConfig.VERSION_CODE).put("notify", canNotify()); break;
                 case "clip": ok = clip(); break;
                 case "share": send(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, m.optString("text")).putExtra(Intent.EXTRA_SUBJECT, m.optString("title")), null); break;
@@ -159,6 +169,7 @@ public class Main extends Activity {
             try { from.postMessage(new JSONObject().put("id", new JSONObject(text).optString("id")).put("ok", false).toString()); } catch (JSONException x) { }
         }
     }
+    private void uncover() { if (cover != null) { root.removeView(cover); cover = null; } }
     private void tell(JSONObject m) { String t = m.toString(); runOnUiThread(() -> { if (page == null) waiting.add(t); else page.postMessage(t); }); }
     private String clip() {
         ClipData c = getSystemService(ClipboardManager.class).getPrimaryClip();
@@ -216,7 +227,7 @@ public class Main extends Activity {
             for (int k; (k = in.read(b)) > 0; ) { n += k; if (n > 120_000_000L) throw new IOException("big"); out.write(b, 0, k); }
             incoming.put(id, f);
             tell(new JSONObject().put("on", "file").put("file", id).put("name", name).put("type", type == null ? "" : type));
-        } catch (Exception e) { f.delete(); try { tell(new JSONObject().put("on", "failed").put("name", name)); } catch (JSONException x) { } }
+        } catch (Exception e) { if (BuildConfig.DEBUG) android.util.Log.e("Miyo", "fayl", e); f.delete(); try { tell(new JSONObject().put("on", "failed").put("name", name)); } catch (JSONException x) { } }
     }
     private static String safe(String n) { n = n.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim(); return n.isEmpty() || n.startsWith(".") ? "fayl" + n : n.length() > 120 ? n.substring(n.length() - 120) : n; }
     private static void clean(File d) { File[] l = d.listFiles(); if (l != null) for (File f : l) { if (f.isDirectory()) clean(f); f.delete(); } }
