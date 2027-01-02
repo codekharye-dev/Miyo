@@ -19,6 +19,7 @@ const js = (x) => Promise.race([new Promise((ok) => { const id = ++n; wait.set(i
 const ui = () => { sh("uiautomator dump /sdcard/u.xml"); return sh("cat /sdcard/u.xml"); };
 
 adb("install", "-r", signed ? "Miyo.apk" : "android/app/build/outputs/apk/debug/app-debug.apk");
+sh("settings put global hide_error_dialogs 1");
 if (signed) {
   // Hamının yükləyəcəyi APK: səhifə internetdən gəlir, sonra internetsiz açılır.
   sh(`am start -W -n ${A}`); check("imzalı app açılır", await until(() => /Qutu/.test(ui()), 60)); await sleep(6); shot("ilk");
@@ -42,6 +43,13 @@ if (signed) {
   sh("input keyevent KEYCODE_HOME"); await sleep(1); ws.close(); sh(`am kill ${P}`); sh("input keyevent KEYCODE_SLEEP"); await sleep(3); console.log("proses:", (() => { try { return sh(`pidof ${P}`).trim(); } catch { return "yoxdur"; } })());
   check("app bağlı, ekran sönülü: xatırlatma gəlir", await until(() => new RegExp(`NotificationRecord.*${P}`).test(sh("dumpsys notification --noredact")), 130), sh("dumpsys alarm").split("\n").filter((l) => l.includes(P)).slice(0, 6).join("\n"));
   sh("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; cmd statusbar expand-notifications"); await sleep(3); shot("xatirlatma"); check("xatırlatmada mətn və təxir düyməsi var", await until(() => { const u = ui(); return /ay/.test(u) && /10 dəq sonra/i.test(u); }, 8)); sh("cmd statusbar collapse");
+  // Söndürülüb-yandırma: zənglər silinir, sonra telefonun "yandı" siqnalı gəlir.
+  sh(`am start -W -n ${A}`); await attach(); await js("capture('sabah 23:50 lab')"); await sleep(2); sh(`am force-stop ${P}`);
+  const armed = () => sh("dumpsys alarm").split("\n").some((l) => /RTC_WAKEUP.*/.test(l) && l.includes(P)); const gone = !armed();
+  adb("root"); await sleep(4); adb("wait-for-device"); sh(`am broadcast -a android.intent.action.BOOT_COMPLETED --include-stopped-packages -p ${P}`); check("telefon yenidən yananda xatırlatmalar qayıdır", gone && (await until(armed, 10)), `silindi: ${gone}`);
+  sh(`pm grant ${P} android.permission.CAMERA; am start -W -n ${A}`); await attach();
+  const cam = await js("navigator.mediaDevices.getUserMedia({video:true}).then(s=>{const n=s.getTracks().length;s.getTracks().forEach(t=>t.stop());return n},e=>'! '+e)"); check("kamera açılır", cam === 1, cam);
+  const sent = await js("shareFile('miyo.json','{\"a\":1}','application/json')"); await sleep(2); check("nüsxə faylı paylaşma siyahısına gedir", sent === true && /ResolverActivity|ChooserActivity/.test(sh("dumpsys activity activities")), String(sent)); sh("input keyevent KEYCODE_BACK");
   sh("svc wifi disable; svc data disable"); await sleep(2); sh(`am force-stop ${P}`); sh(`am start -W -n ${A}`); await attach(); check("internetsiz açılır, qeydlər yerindədir", await until(() => js("state.items.length>=2").then((v) => v === true), 10), await js("JSON.stringify(state.items)")); sh("svc wifi enable; svc data enable");
   await js("tab='more';draw();scrollTo(0,0)"); await sleep(1); shot("miyo"); await js("tab='box';draw()");
   sh("cmd uimode night yes"); await sleep(3); shot("gece");
