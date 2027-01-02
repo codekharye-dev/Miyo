@@ -1,6 +1,6 @@
 // Miyo telefonda. Məlumat telefonun özündədir, internetsiz işləyir, kompüterlə birbaşa sinxron olur.
 const VER = "__VERSION__", $ = (id) => document.getElementById(id), DAY = 864e5;
-const ios = /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), android = /Android/.test(navigator.userAgent), APK = "https://github.com/codekharye-dev/Miyo/releases/download/android/Miyo.apk", alone = !!N || navigator.standalone === true || matchMedia("(display-mode:standalone)").matches;
+const ios = /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), android = /Android/.test(navigator.userAgent), APK = "https://codekharye-dev.github.io/Miyo/Miyo.apk", alone = !!N || navigator.standalone === true || matchMedia("(display-mode:standalone)").matches;
 function h(tag, props = {}, ...kids) {
   const [name, ...cls] = tag.split("."), n = document.createElement(name); if (cls.length) n.className = cls.join(" ");
   for (const [k, v] of Object.entries(props)) if (v === null || v === undefined || v === false) continue; else if (k.startsWith("on")) n[k] = v; else if (k === "value") n.value = v; else if (k === "class") n.className = `${n.className} ${v}`.trim(); else n.setAttribute(k, v === true ? "" : v);

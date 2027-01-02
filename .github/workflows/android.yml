@@ -1,22 +1,21 @@
-# Android appını yığır və emulyatorda sınayır. İmza açarı GitHub-da deyil: imzasız APK qaralama release-ə düşür, imza sonra vurulur.
+# Android appını yığır və emulyatorda sınayır. İmza açarı GitHub-da deyil: imzasız APK artefakt kimi qalır, imza ayrıca vurulur, hazır fayl mobile/Miyo.apk-dır.
 name: Android
 on:
   workflow_dispatch:
     inputs:
       signed:
-        description: "true: qaralamadakı imzalı Miyo.apk sınanır"
+        description: "true: saytdakı imzalı Miyo.apk sınanır"
         default: "false"
   push:
     branches: [main]
     paths: ["android/**", "test/android.mjs", ".github/workflows/android.yml"]
 permissions:
-  contents: write
+  contents: read
 jobs:
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      GH_TOKEN: ${{ github.token }}
       SIGNED: ${{ inputs.signed || 'false' }}
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +37,8 @@ jobs:
       - name: İmzanı yoxla
         if: env.SIGNED == 'true'
         run: |
-          gh release download android-build -p Miyo.apk
+          curl -sSfLo Miyo.apk https://codekharye-dev.github.io/Miyo/Miyo.apk
+          cmp Miyo.apk mobile/Miyo.apk
           $(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner verify --verbose --print-certs --min-sdk-version 26 Miyo.apk
       - name: KVM
         run: |
@@ -54,9 +54,10 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: node test/android.mjs $SIGNED
-      - name: Nəticəni qaralamaya qoy
+      - uses: actions/upload-artifact@v4
         if: always()
-        run: |
-          gh release view android-build >/dev/null 2>&1 || gh release create android-build --draft --latest=false --title "Android qaralama" --notes "İmzasız yığma, sınaq üçün."
-          cp android/app/build/outputs/apk/release/app-release-unsigned.apk unsigned.apk
-          gh release upload android-build --clobber unsigned.apk $(ls shots/android-*.png)
+        with:
+          name: android
+          path: |
+            shots
+            android/app/build/outputs/apk/release/app-release-unsigned.apk
