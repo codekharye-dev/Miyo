@@ -1,6 +1,6 @@
 // Miyo telefonda. Məlumat telefonun özündədir, internetsiz işləyir, kompüterlə birbaşa sinxron olur.
 const VER = "__VERSION__", $ = (id) => document.getElementById(id), DAY = 864e5;
-const ios = /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), alone = navigator.standalone === true || matchMedia("(display-mode:standalone)").matches;
+const ios = /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), android = /Android/.test(navigator.userAgent), APK = "https://github.com/codekharye-dev/Miyo/releases/download/android/Miyo.apk", alone = !!N || navigator.standalone === true || matchMedia("(display-mode:standalone)").matches;
 function h(tag, props = {}, ...kids) {
   const [name, ...cls] = tag.split("."), n = document.createElement(name); if (cls.length) n.className = cls.join(" ");
   for (const [k, v] of Object.entries(props)) if (v === null || v === undefined || v === false) continue; else if (k.startsWith("on")) n[k] = v; else if (k === "value") n.value = v; else if (k === "class") n.className = `${n.className} ${v}`.trim(); else n.setAttribute(k, v === true ? "" : v);
@@ -17,7 +17,9 @@ const kv = (k) => tx("kv", "readonly", (s) => s.get(k)), putKv = (k, v) => tx("k
 const blobOf = (id) => tx("files", "readonly", (s) => s.get(id)), putBlob = (id, v) => tx("files", "readwrite", (s) => s.put(v, id));
 const CLEAN = { items: cleanItem, plans: cleanPlan, events: Cal.cleanEvent, snips: Cal.cleanSnip };
 let state = { items: [], plans: [], events: [], snips: [], settings: { today: { date: "", rows: [] }, paws: {} } }, log = {}, my = { code: "", last: 0, theme: "system", hideInstall: false }, writing = Promise.resolve();
-function save() { Merge.note(state, log); link?.changed(); return keep(); }
+function save() { Merge.note(state, log); link?.changed(); planAlerts(); return keep(); }
+const buzz = () => (N ? N.call("buzz") : navigator.vibrate?.(12)), readClip = () => (N ? N.call("clip") : navigator.clipboard.readText());
+const share = (d) => (N ? N.call("share", { title: d.title || "", text: d.url || d.text || "" }) : navigator.share(d).catch(() => {}));
 function keep() { const s = JSON.stringify(state), l = JSON.stringify(log); writing = writing.then(() => tx("kv", "readwrite", (st) => { st.put(s, "state"); st.put(l, "log"); })).catch(() => toast("Yaddaşa yazılmadı. Telefonda yer az ola bilər.")); return writing; }
 const keepMy = () => putKv("my", my);
 const byId = (id) => state.items.find((i) => i.id === id), planOf = (id) => state.plans.find((p) => p.id === id), hostOfUrl = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
@@ -31,7 +33,7 @@ function change(text, fn) { const before = structuredClone({ items: state.items,
 
 // ---- Kompüterlə sinxron
 let link = null, sync = { on: false, last: 0, error: "" };
-const me = { index: () => { Merge.note(state, log); return Merge.index(log); }, want: (t) => Merge.want(log, t), get: (k) => Merge.get(state, log, k), take: async (list) => { Merge.note(state, log); const n = Merge.take(state, log, list, CLEAN); if (n) await keep(); return n; }, file: async (id) => { const i = byId(id), b = i?.type === "file" && (await blobOf(i.store)); return b ? new Uint8Array(await b.arrayBuffer()) : null; } };
+const me = { index: () => { Merge.note(state, log); return Merge.index(log); }, want: (t) => Merge.want(log, t), get: (k) => Merge.get(state, log, k), take: async (list) => { Merge.note(state, log); const n = Merge.take(state, log, list, CLEAN); if (n) { await keep(); planAlerts(); } return n; }, file: async (id) => { const i = byId(id), b = i?.type === "file" && (await blobOf(i.store)); return b ? new Uint8Array(await b.arrayBuffer()) : null; } };
 function connect() {
   link?.close(); link = null; sync = { on: false, last: my.last, error: "" }; if (!my.code) return drawTop();
   link = Link.open({ join: Trystero.joinRoom, code: my.code, me, urls: window.MIYO_RELAY, onState: (s) => { sync = { ...sync, on: s.on, last: Math.max(s.last || 0, my.last), error: s.error || "" }; if (s.last > my.last) { my.last = s.last; keepMy(); } drawTop(); if (tab === "more" && !typing()) draw(); }, onTake: (n) => { if (n && !typing() && !$("sheet").open) draw(); } });
@@ -48,15 +50,15 @@ async function capture(raw) {
   const url = v.match(/https?:\/\/[^\s]+/i)?.[0] || (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(v) ? `https://${v}` : ""), one = !v.includes("\n"), plan = planOf(dest);
   const soon = !url && one && Cal.timer(v), when = !url && one && !soon && !plan && Cal.parse(v);
   if (soon || when?.found) {
-    const d = soon && new Date(Date.now() + soon.min * 6e4), e = Cal.cleanEvent(soon ? { title: soon.title, date: Cal.keyOf(d), time: `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`, remind: 0 } : when);
-    change(`Təqvimə düşdü: ${dayName(e.date)}${e.time ? `, ${e.time}` : ""}`, () => state.events.push(e)); return true;
+    const d = soon && new Date(Math.ceil((Date.now() + soon.min * 6e4) / 6e4) * 6e4), e = Cal.cleanEvent(soon ? { title: soon.title, date: Cal.keyOf(d), time: `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`, remind: 0 } : when);
+    change(`Təqvimə düşdü: ${dayName(e.date)}${e.time ? `, ${e.time}` : ""}`, () => state.events.push(e)); askNotify(); return true;
   }
   let item; const note = url ? v.replace(url, "").trim() : "", type = url ? (videoId(url) ? "video" : plan ? "link" : "inbox") : "idea";
   change(plan ? `"${plan.name}" qovluğuna düşdü` : { video: "Videolara düşdü", inbox: "Gələnlərə düşdü", idea: "İdeyalara düşdü" }[type] || "Saxlanıldı", () => { item = addItem(state, url ? { url, type, note: note.slice(0, 5000), planId: plan?.id || null } : { title: v.split("\n")[0].slice(0, 200), note: one && v.length <= 200 ? "" : v.slice(0, 5000), type, planId: plan?.id || null }); });
   feed(); if (type === "video" && !item.title) fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`).then((r) => r.json()).then((j) => { const i = byId(item.id); if (i && !i.title && j.title) { i.title = String(j.title).slice(0, 300); save(); if (!typing()) draw(); } }).catch(() => {});
   return true;
 }
-function feed() { const c = document.querySelector(".carton"); c?.classList.add("fed"); setTimeout(() => c?.classList.remove("fed"), 700); navigator.vibrate?.(12); }
+function feed() { const c = document.querySelector(".carton"); c?.classList.add("fed"); setTimeout(() => c?.classList.remove("fed"), 700); buzz(); }
 $("files").onchange = async (e) => {
   const list = [...e.target.files]; e.target.value = ""; const ok = [];
   for (const f of list) { if (!f.size || f.size > 120e6) { toast(`${f.name}: ${f.size ? "120 MB-dan böyükdür" : "fayl boşdur"}`); continue; } const store = uid(); try { await putBlob(store, f.slice(0, f.size, f.type)); } catch { toast("Fayla yer çatmadı."); break; } ok.push({ type: "file", store, name: fileName(f.name || "Şəkil.jpg"), size: f.size, title: (f.name || "Şəkil").replace(/\.[^.]+$/, ""), planId: planOf(dest)?.id || null }); }
@@ -65,7 +67,7 @@ $("files").onchange = async (e) => {
 
 // ---- Bu gün
 function today() { const s = state.settings, k = dayKey(); if (!Array.isArray(s.today?.rows)) s.today = { date: k, rows: [] }; if (s.today.date !== k) { s.today = { date: k, rows: s.today.rows.filter((r) => !r.done).map((r) => ({ ...r, late: true })) }; save(); } return s.today.rows; }
-function tick(r) { r.done = !r.done; const i = r.item && byId(r.item), p = (state.settings.paws ||= {}), k = dayKey(); if (i) { i.done = r.done; i.doneAt = r.done ? Date.now() : null; } else p[k] = Math.max(0, (p[k] || 0) + (r.done ? 1 : -1)); save(); draw(); if (r.done) navigator.vibrate?.(12); }
+function tick(r) { r.done = !r.done; const i = r.item && byId(r.item), p = (state.settings.paws ||= {}), k = dayKey(); if (i) { i.done = r.done; i.doneAt = r.done ? Date.now() : null; } else p[k] = Math.max(0, (p[k] || 0) + (r.done ? 1 : -1)); save(); draw(); if (r.done) buzz(); }
 const events = (from, days) => Cal.agenda(state.events.filter((e) => !e.done), from, days, state.settings.weekA);
 
 // ---- Bölmələr
@@ -82,10 +84,36 @@ function todayBlock() {
 let todo = "";
 function hintFor(v) { const t = v.trim(); if (!t || t.includes("\n") || /https?:/i.test(t)) return ""; const s = Cal.timer(t), e = !s && !planOf(dest) && Cal.parse(t); return s ? `Təqvimə: ${s.min} dəqiqə sonra, ${s.title}` : e?.found ? `Təqvimə: ${dayName(e.date)}${e.time ? `, ${e.time}` : ""}, ${e.title}` : ""; }
 function installCard() {
+  if (N) return fresh && h("section.tip", {}, h("img", { src: "icon-180.png", alt: "", width: 52, height: 52 }), h("div", {}, h("strong", {}, `Yeni Miyo.apk var: ${fresh}`), h("p", {}, "Üstünə quraşdır, qeydlərin yerində qalır."), h("div.wrap", {}, btn("Yüklə", "download", () => N.call("open", { url: APK }), "main"))));
   if (alone || my.hideInstall) return null;
-  return h("section.tip", {}, h("img", { src: "icon-180.png", alt: "", width: 52, height: 52 }), h("div", {}, h("strong", {}, "Miyo-nu ana ekrana qoy"), h("p", {}, ios ? "Safari-də Paylaş düyməsini bas, \"Add to Home Screen\" seç. Sonra Miyo-nu ordan aç: qeydlərin orada qalacaq." : "App kimi açılsın, internetsiz də işləsin."),
-    h("div.wrap", {}, !ios && installer && btn("Qur", "download", async () => { installer.prompt(); installer = null; draw(); }, "main"), btn("Sonra", null, () => { my.hideInstall = true; keepMy(); draw(); }))));
+  return h("section.tip", {}, h("img", { src: "icon-180.png", alt: "", width: 52, height: 52 }), h("div", {}, h("strong", {}, android ? "Miyo-nu telefona qur" : "Miyo-nu ana ekrana qoy"), h("p", {}, android ? "Yüklə, açılan faylı bas, soruşsa bu brauzerə icazə ver. Xatırlatmalar və Paylaş düyməsi yalnız appda işləyir." : ios ? "Safari-də Paylaş düyməsini bas, \"Add to Home Screen\" seç. Sonra Miyo-nu ordan aç: qeydlərin orada qalacaq." : "App kimi açılsın, internetsiz də işləsin."),
+    h("div.wrap", {}, android && h("a.btn.main", { href: APK }, ico("download"), "Miyo.apk yüklə"), !ios && !android && installer && btn("Qur", "download", async () => { installer.prompt(); installer = null; draw(); }, "main"), btn("Sonra", null, () => { my.hideInstall = true; keepMy(); draw(); }))));
 }
+let fresh = "";
+// ---- Android: xatırlatmalar, başqa appdan gələnlər, geri düyməsi
+let alertT, alertWas = "";
+function planAlerts() {
+  if (!N) return; clearTimeout(alertT); alertT = setTimeout(() => {
+    const now = Date.now(), out = [];
+    for (const { e, key } of events(dayKey(), 45)) { if (e.remind < 0) continue; const start = new Date(`${key}T${e.time || "09:00"}`).getTime(), at = start - e.remind * 6e4; if (at > now) out.push({ id: `${e.id} ${key}`, at, title: e.title, body: [e.remind || !e.time ? dayText(key, new Date(at)) : "Vaxtı çatdı", e.time, e.place].filter(Boolean).join(", ") }); }
+    for (const i of state.items) if (!i.done && i.remindAt > now) out.push({ id: i.id, at: i.remindAt, title: label(i), body: i.note || "Miyo xatırladır" });
+    out.sort((a, b) => a.at - b.at); const list = out.slice(0, 150), t = JSON.stringify(list); if (t !== alertWas) { alertWas = t; N.call("alerts", { list }); }
+  }, 500);
+}
+const dayText = (key, from) => { const n = Cal.num(key) - Cal.num(Cal.keyOf(from)); return n === 0 ? "Bu gün" : n === 1 ? "Sabah" : `${+key.slice(8)} ${Cal.MONTHS[+key.slice(5, 7) - 1]}`; };
+const askNotify = () => { if (N && !N.notify) N.call("notify"); };
+if (N) Object.assign(N.on, {
+  notify: (m) => { N.notify = m.yes; if (!m.yes) toast("İcazə verilmədi. Telefon ayarlarında Miyo üçün bildirişləri aça bilərsən."); if (!typing()) draw(); },
+  text: (m) => { $("sheet").open && $("sheet").close(); tab = "box"; const url = /https?:\/\/\S+/i.test(m.text); dest = ""; capture(url && m.title && !m.text.includes(m.title) ? `${m.text}\n${m.title}` : m.text); draw(); },
+  failed: (m) => toast(`${m.name}: alınmadı, fayl 120 MB-dan böyük ola bilər`), code: (m) => { const c = Link.cleanCode(m.code); if (c && c !== my.code) sheet("Kompüteri qoş", [h("p", {}, "Bu kodla açılan kompüter qeydlərini görəcək. Kodu öz kompüterindən götürmüsənsə, davam et."), h("p.bigcode", {}, Link.showCode(c)), btn("Qoş", "check", () => pairWith(c), "dark")]); },
+  go: (m) => { $("sheet").open && $("sheet").close(); tab = m.to === "note" ? "notes" : m.to; draw(); if (m.to === "note") newNote(); },
+  file: async (m) => {
+    const r = await fetch(`__in/${m.file}`).catch(() => null), b = r?.ok && (await r.blob()); N.call("in-done", { file: m.file }); if (!b?.size) return toast(`${m.name}: fayl oxunmadı`);
+    const store = uid(), name = fileName(m.name); try { await putBlob(store, new Blob([b], { type: m.type })); } catch { return toast("Fayla yer çatmadı."); }
+    tab = "box"; change(`${name} saxlanıldı`, () => addItem(state, { type: "file", store, name, size: b.size, title: name.replace(/\.[^.]+$/, "") })); feed();
+  },
+});
+window.miyoBack = () => { if ($("sheet").open) { $("sheet").close(); return true; } if (tab !== "box") { tab = "box"; draw(); scrollTo(0, 0); return true; } return false; };
 let installer = null; addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installer = e; if (tab === "box" && !typing()) draw(); });
 const pages = {
   box() {
@@ -95,7 +123,7 @@ const pages = {
     const on = state.items.filter((i) => i.type === "show" && Show.status(i) === "on").sort((a, b) => b.show.last - a.show.last).slice(0, 6);
     return [h("h1", {}, hour < 6 ? "Gecən xeyir" : hour < 12 ? "Sabahın xeyir" : hour < 18 ? "Günortan xeyir" : "Axşamın xeyir"), installCard(),
       h("section.carton", {}, cat, area, hint, plans.length > 0 && h("select", { "aria-label": "Hara düşsün", value: planOf(dest) ? dest : "", onchange: (e) => { dest = e.target.value; hint.textContent = hintFor(draft); } }, h("option", { value: "" }, "Miyo özü seçsin"), plans.map((p) => h("option", { value: p.id }, p.name))),
-        h("div.two", {}, btn("Yapışdır", "copy", async () => { try { const t = (await navigator.clipboard.readText()).trim(); if (t) capture(t); else toast("Kopyalanmış mətn yoxdur"); } catch { $("text").focus(); toast("Sahəyə basılı saxla, Yapışdır seç"); } }), btn("Şəkil, fayl", "camera", () => $("files").click())), btn("Qutuya at", "package", put, "main")),
+        h("div.two", {}, btn("Yapışdır", "copy", async () => { try { const t = (await readClip()).trim(); if (t) capture(t); else toast("Kopyalanmış mətn yoxdur"); } catch { $("text").focus(); toast("Sahəyə basılı saxla, Yapışdır seç"); } }), btn("Şəkil, fayl", "camera", () => $("files").click())), btn("Qutuya at", "package", put, "main")),
       todayBlock(), on.length > 0 && h("section.block", {}, h("h2", {}, "Davam et"), h("div.rail", {}, on.map(filmCard)))];
   },
   notes() {
@@ -115,9 +143,9 @@ const pages = {
   },
   cal() {
     const list = events(dayKey(), 60).slice(0, 80), days = [...new Set(list.map((x) => x.key))], hint = h("p.soft", {}, ""), input = h("input.add", { id: "ev", placeholder: "Sabah 14:00 Python lab", "aria-label": "Təqvimə yaz", enterkeyhint: "done", oninput: () => { const r = Cal.parse(input.value); hint.textContent = input.value.trim() && r.found ? `${dayName(r.date)}${r.time ? `, ${r.time}` : ""}${r.repeat ? ", təkrarlanır" : ""}: ${r.title}` : ""; } });
-    return [h("h1", {}, "Təqvim"), h("form", { onsubmit: (x) => { x.preventDefault(); const r = Cal.parse(input.value); if (!input.value.trim()) return; const e = Cal.cleanEvent(r); change(`Yazıldı: ${dayName(e.date)}${e.time ? `, ${e.time}` : ""}`, () => state.events.push(e)); } }, input, hint),
+    return [h("h1", {}, "Təqvim"), h("form", { onsubmit: (x) => { x.preventDefault(); const r = Cal.parse(input.value); if (!input.value.trim()) return; const e = Cal.cleanEvent(r); change(`Yazıldı: ${dayName(e.date)}${e.time ? `, ${e.time}` : ""}`, () => state.events.push(e)); askNotify(); } }, input, hint),
       days.length ? days.map((d) => h("section.block", {}, h("h2", {}, dayName(d)), h("div.list", {}, list.filter((x) => x.key === d).map(({ e, key }) => h("button.row", { onclick: () => eventSheet(e, key) }, h("i.dot", { "data-kind": e.kind }), h("span.t", {}, e.title, (e.place || e.price) && h("small", {}, [e.place, e.price].filter(Boolean).join(", "))), h("b", {}, e.time ? `${e.time}${e.end ? ` - ${e.end}` : ""}` : "")))))) : h("div.none", {}, h("img", { src: "miyo.svg", alt: "", width: 96 }), h("p", {}, "Qarşıdakı 60 gün boşdur. Yuxarıda cümlə kimi yaz, tarixi Miyo özü tutur.")),
-      state.events.length > 0 && [h("p.soft", {}, "Telefon bağlı olanda Miyo səs çıxara bilmir. Xatırlatma üçün hadisələri telefonun təqviminə köçür."), btn("Telefonun təqviminə köçür", "calendar-days", () => shareFile("miyo-teqvim.ics", Cal.ics(state.events.filter((e) => !e.done), state.settings.weekA), "text/calendar"), "plain")]];
+      state.events.length > 0 && [N ? (N.notify ? h("p.soft", {}, "Vaxtı çatanda Miyo bu telefonda xəbər verir, app bağlı olsa da.") : h("section.card", {}, h("strong", {}, "Xatırlatmalar bağlıdır"), h("p", {}, "İcazə versən, Miyo dərs və imtahanı vaxtında xatırladar."), btn("İcazə ver", "bell", askNotify, "dark"))) : h("p.soft", {}, "Telefon bağlı olanda Miyo səs çıxara bilmir. Xatırlatma üçün hadisələri telefonun təqviminə köçür."), btn("Telefonun təqviminə köçür", "calendar-days", () => shareFile("miyo-teqvim.ics", Cal.ics(state.events.filter((e) => !e.done), state.settings.weekA), "text/calendar"), "plain")]];
   },
   more() {
     const s = sync, size = state.items.length;
@@ -126,11 +154,11 @@ const pages = {
       my.code ? h("div.wrap", {}, btn("Yenidən yoxla", "refresh-cw", () => { connect(); draw(); }), btn("Ayır", "x", () => sheet("Kompüterdən ayrılsın?", [h("p", {}, "Telefondakı qeydlər silinmir, sadəcə sinxron dayanır."), btn("Ayır", null, () => { my.code = ""; my.last = 0; keepMy(); connect(); $("sheet").close(); draw(); }, "dark")]))) : btn("Kompüteri qoş", "smartphone", pairSheet, "dark")),
       installCard(), h("section.card", {}, h("strong", {}, "Görünüş"), h("div.seg", {}, [["system", "Sistem"], ["light", "Açıq"], ["dark", "Tünd"]].map(([v, t]) => h("button", { "aria-pressed": String(my.theme === v), onclick: () => { my.theme = v; keepMy(); paint(); draw(); } }, t)))),
       h("section.card", {}, h("strong", {}, "Nüsxə"), h("p", {}, `Telefonda ${size} qeyd və ${state.events.length} hadisə var.`), h("div.wrap", {}, btn("Nüsxə saxla", "download", () => shareFile(`miyo-nusxe-${dayKey()}.json`, JSON.stringify({ items: state.items, plans: state.plans, events: state.events, snips: state.snips }), "application/json")), btn("Nüsxədən gətir", "upload", restore))),
-      h("p.soft.tiny", {}, `Miyo ${VER}, telefon. © 2026 codekharye-dev, bütün hüquqlar qorunur.`)];
+      h("p.soft.tiny", {}, `Miyo ${VER}, ${N ? `Android ${N.version}` : "telefon"}. © 2026 codekharye-dev, bütün hüquqlar qorunur.`)];
   },
 };
 const mark = (i) => { const id = i.type === "video" && videoId(i.url); return id ? h("span.mini", {}, h("img", { src: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`, alt: "", loading: "lazy", onerror: (e) => e.target.remove() })) : h("span.kind", {}, ico(KIND[i.type]?.[1] || "file-text")); };
-async function shareFile(name, text, type) { const f = new File([text], name, { type }); try { if (navigator.canShare?.({ files: [f] })) return await navigator.share({ files: [f] }); } catch (e) { if (e.name === "AbortError") return; } const u = URL.createObjectURL(f); h("a", { href: u, download: name }).click(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
+async function shareFile(name, text, type) { const f = new File([text], name, { type }); if (N) return N.file(f, /calendar/.test(type)); try { if (navigator.canShare?.({ files: [f] })) return await navigator.share({ files: [f] }); } catch (e) { if (e.name === "AbortError") return; } const u = URL.createObjectURL(f); h("a", { href: u, download: name }).click(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
 function restore() { const f = h("input", { type: "file", accept: "application/json,.json", onchange: async () => { try { const d = JSON.parse(await f.files[0].text()); if (!Array.isArray(d.items)) throw 0; change("Nüsxə gətirildi", () => { for (const k of LISTS) for (const x of d[k] || []) { const v = CLEAN[k](x); if (!state[k].some((y) => y.id === v.id)) state[k].push(v); } }); } catch { toast("Bu, Miyo nüsxəsi deyil."); } } }); f.click(); }
 
 // ---- Aşağıdan açılan vərəqlər
@@ -145,7 +173,7 @@ function itemSheet(id) {
     body, i.type !== "note" && h("label.field", {}, "Qeyd", h("textarea", { rows: 4, value: i.note, placeholder: "Niyə saxladın?", onchange: set("note") })),
     h("div.pair", {}, !/^(note|file)$/.test(i.type) && h("label.field", {}, "Harada", h("select", { value: i.type, onchange: (e) => { i.type = e.target.value; save(); } }, ["inbox", "idea", "video", "pin", "link"].filter((t) => t !== "link" || i.type === "link").map((t) => h("option", { value: t }, KIND[t][0])))),
       h("label.field", {}, "Qovluq", h("select", { value: i.planId || "", onchange: (e) => { if (e.target.value === "+") { const n = prompt("Yeni qovluğun adı"); if (n?.trim()) { const p = newPlan(n.trim().slice(0, 200)); state.plans.unshift(p); i.planId = p.id; } save(); return again(); } i.planId = e.target.value || null; delete i.desk; if (i.planId && i.type === "inbox") i.type = videoId(i.url) ? "video" : "link"; save(); } }, h("option", { value: "" }, "Yoxdur"), state.plans.filter((p) => !p.done || p.id === i.planId).map((p) => h("option", { value: p.id }, p.name)), h("option", { value: "+" }, "Yeni qovluq...")))),
-    h("div.wrap", {}, btn(i.done ? "Geri qaytar" : "Bitdi", i.done ? "undo-2" : "check", () => { close(); change(i.done ? "Geri qaytarıldı" : "Bitdi", () => { i.done = !i.done; i.doneAt = i.done ? Date.now() : null; }); }), i.url && navigator.share && btn("Paylaş", "send", () => navigator.share({ title: label(i), url: i.url }).catch(() => {})), btn("Sil", "trash-2", () => { close(); change("Silindi", () => { state.items = state.items.filter((x) => x.id !== id); }); }, "bad"))]);
+    h("div.wrap", {}, btn(i.done ? "Geri qaytar" : "Bitdi", i.done ? "undo-2" : "check", () => { close(); change(i.done ? "Geri qaytarıldı" : "Bitdi", () => { i.done = !i.done; i.doneAt = i.done ? Date.now() : null; }); }), i.url && (N || navigator.share) && btn("Paylaş", "send", () => share({ title: label(i), url: i.url })), btn("Sil", "trash-2", () => { close(); change("Silindi", () => { state.items = state.items.filter((x) => x.id !== id); }); }, "bad"))]);
 }
 // Mətndən ibarət sərbəst not telefonda yazılır, qalan metodlar oxunur.
 function noteBody(i) {
@@ -160,7 +188,7 @@ async function showFile(i, box) {
   }
   const type = b.type || { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", heic: "image/heic", pdf: "application/pdf", txt: "text/plain", mp4: "video/mp4", mp3: "audio/mpeg" }[i.name.split(".").pop().toLowerCase()] || "application/octet-stream", f = new File([b], i.name, { type });
   if (isPic(i.name) || type.startsWith("image/")) { const u = URL.createObjectURL(f); box.append(h("img", { src: u, alt: i.name, onload: () => URL.revokeObjectURL(u), onerror: (e) => e.target.remove() })); }
-  box.append(btn(`Aç və ya paylaş, ${mb}`, "send", async () => { try { if (navigator.canShare?.({ files: [f] })) return await navigator.share({ files: [f] }); } catch (e) { if (e.name === "AbortError") return; } const u = URL.createObjectURL(f); h("a", { href: u, download: i.name }).click(); setTimeout(() => URL.revokeObjectURL(u), 60000); }));
+  box.append(btn(`Aç və ya paylaş, ${mb}`, "send", async () => { if (N) return N.file(f); try { if (navigator.canShare?.({ files: [f] })) return await navigator.share({ files: [f] }); } catch (e) { if (e.name === "AbortError") return; } const u = URL.createObjectURL(f); h("a", { href: u, download: i.name }).click(); setTimeout(() => URL.revokeObjectURL(u), 60000); }));
 }
 function eventSheet(e, key) {
   const up = (k, v) => { Object.assign(e, Cal.cleanEvent({ ...e, [k]: v })); save(); }, close = () => $("sheet").close();
@@ -208,17 +236,19 @@ function pairSheet() {
     if (!window.jsQR) await new Promise((ok) => { const s = h("script", { src: "vendor/jsqr.js" }); s.onload = s.onerror = ok; document.head.append(s); });
     const look = () => { if (!cam) return; if (v.videoWidth) { const k = Math.min(1, 640 / v.videoWidth); c.width = v.videoWidth * k; c.height = v.videoHeight * k; g.drawImage(v, 0, 0, c.width, c.height); const d = g.getImageData(0, 0, c.width, c.height), r = window.jsQR?.(d.data, d.width, d.height); if (r && Link.cleanCode(r.data)) return pairWith(r.data); } setTimeout(look, 180); }; look();
   };
-  sheet("Kompüteri qoş", [h("ol", {}, h("li", {}, "Kompüterdə Miyo-nu aç, sol menyudan Telefon bölməsinə keç."), h("li", {}, "\"Miyo appını qoş\" bas."), h("li", {}, "Çıxan QR kodu burada oxut və ya kodu yaz.")), view, btn("Kamera ilə oxut", "camera", scan, "dark"), code, h("div.wrap", {}, btn("Qoş", "check", () => pairWith(code.value)), btn("Kopyalanmış kodu yapışdır", "copy", async () => { try { code.value = await navigator.clipboard.readText(); pairWith(code.value); } catch { code.focus(); } }))]);
+  sheet("Kompüteri qoş", [h("ol", {}, h("li", {}, "Kompüterdə Miyo-nu aç, sol menyudan Telefon bölməsinə keç."), h("li", {}, "\"Miyo appını qoş\" bas."), h("li", {}, "Çıxan QR kodu burada oxut və ya kodu yaz.")), view, btn("Kamera ilə oxut", "camera", scan, "dark"), code, h("div.wrap", {}, btn("Qoş", "check", () => pairWith(code.value)), btn("Kopyalanmış kodu yapışdır", "copy", async () => { try { code.value = await readClip(); pairWith(code.value); } catch { code.focus(); } }))]);
 }
 // QR kod kamera ilə Safari-də açılıbsa, kod ana ekrandakı appa kopyalanır: iPhone-da onların yaddaşı ayrıdır.
 function handoff(c) {
+  if (android && !alone) return sheet("Kompüteri qoş", [h("p", {}, "Miyo appı telefondadırsa, orada aç. Yoxdursa, əvvəl yüklə, sonra bura qayıt."), h("a.btn.dark", { href: `miyo://qos?k=${c}` }, ico("smartphone"), "Miyo appında aç"), h("a.btn", { href: APK }, ico("download"), "Miyo.apk yüklə"), btn("Appsız, bu brauzerdə qoş", null, () => pairWith(c))]);
   if (alone || !ios) return pairWith(c);
   sheet("Az qaldı", [h("ol", {}, h("li", {}, "Miyo ana ekranda deyilsə: Paylaş düyməsi, \"Add to Home Screen\"."), h("li", {}, "Aşağıdan kodu kopyala."), h("li", {}, "Miyo-nu ana ekrandan aç: Miyo, Kompüteri qoş, Kopyalanmış kodu yapışdır.")), h("p.bigcode", {}, Link.showCode(c)), btn("Kodu kopyala", "copy", async () => { await navigator.clipboard.writeText(Link.showCode(c)); toast("Kopyalandı"); }, "dark"), btn("Elə burada qoş", null, () => pairWith(c))]);
 }
 
 // ---- Çəkmək
 function drawTop() { $("top").replaceChildren(...(my.code ? [h("button.syncchip", { onclick: () => { tab = "more"; draw(); } }, h("i.lamp", { class: sync.on ? "on" : "" }), sync.on ? "Kompüterlə sinxron" : "Kompüter bağlıdır")] : [])); }
-function paint() { document.documentElement.style.colorScheme = my.theme === "system" ? "light dark" : my.theme; }
+function paint() { document.documentElement.style.colorScheme = my.theme === "system" ? "light dark" : my.theme; const dark = my.theme === "dark" || (my.theme === "system" && matchMedia("(prefers-color-scheme:dark)").matches); N?.call("paint", { bg: dark ? "#1B1824" : "#E8E6EF", dark }); }
+matchMedia("(prefers-color-scheme:dark)").addEventListener?.("change", () => paint());
 function draw() {
   const a = document.activeElement, was = $("app").contains(a) && a.id, at = was && a.selectionStart, top = scrollY; drawTop();
   $("tabs").replaceChildren(...TABS.map(([id, name, icon]) => h("button", { "aria-current": tab === id ? "page" : null, onclick: () => { tab = id; draw(); scrollTo(0, 0); } }, ico(icon), name)));
@@ -229,6 +259,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { sav
 (async () => {
   try { db = await openDb(); } catch { document.body.replaceChildren(h("p", { style: "padding:30px" }, "Bu brauzer yaddaşa icazə vermir. Gizli pəncərədirsə, adi pəncərədə aç.")); return; }
   try { const s = JSON.parse((await kv("state")) || "null"), l = JSON.parse((await kv("log")) || "null"); if (s) state = { ...state, ...Object.fromEntries(LISTS.map((k) => [k, (s[k] || []).map(CLEAN[k])])), settings: { ...state.settings, ...s.settings } }; if (l) log = l; my = { ...my, ...(await kv("my")) }; } catch (e) { console.error(e); }
+  if (N) { const r = await N.call("ready"); if (r) Object.assign(N, r); planAlerts(); fetch("android.json", { cache: "no-store" }).then((x) => x.json()).then((x) => { if (x.code > N.code) { fresh = String(x.version); if (!typing()) draw(); } }).catch(() => {}); }
   paint(); draw(); navigator.storage?.persist?.().catch(() => {});
   const c = Link.cleanCode(location.hash), q = new URLSearchParams(location.search), sent = [q.get("u"), q.get("x"), q.get("t")].filter(Boolean).join(" ");
   if (location.hash || location.search) history.replaceState(null, "", location.pathname);

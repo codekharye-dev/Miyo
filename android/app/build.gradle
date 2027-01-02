@@ -1,0 +1,26 @@
+plugins { id "com.android.application" }
+def app = new groovy.json.JsonSlurper().parse(file("../../app/package.json"))
+def n = app.version.tokenize(".").collect { it as int }
+android {
+    namespace "io.github.codekharye_dev.miyo"
+    compileSdk 36
+    defaultConfig {
+        applicationId "io.github.codekharye_dev.miyo"
+        minSdk 26
+        targetSdk 36
+        versionCode n[0] * 1000000 + n[1] * 1000 + n[2]
+        versionName app.version
+    }
+    // Telefon appının faylları scripts/mobile.mjs ilə yığılır və APK-nın içində də gəlir ki, ilk açılış internetsiz olsun.
+    sourceSets { main { assets.srcDirs = ["../../dist/android"] } }
+    androidResources { noCompress += ["woff2"] ; ignoreAssetsPattern "!.git" }
+    buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile("proguard-android-optimize.txt") } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    buildFeatures { buildConfig true }
+    dependenciesInfo { includeInApk false }
+    lint { checkReleaseBuilds false }
+}
+dependencies {
+    implementation "androidx.webkit:webkit:1.14.0"
+    implementation "androidx.core:core:1.16.0"
+}

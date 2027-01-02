@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#E8E6EF</color><color name="brand">#6C5FC7</color><bool name="light">true</bool>
+    <style name="Miyo" parent="android:Theme.DeviceDefault.DayNight"><item name="android:windowNoTitle">true</item><item name="android:windowActionBar">false</item><item name="android:windowBackground">@color/bg</item><item name="android:statusBarColor">@color/bg</item><item name="android:navigationBarColor">@color/bg</item><item name="android:windowLightStatusBar">@bool/light</item></style>
+</resources>

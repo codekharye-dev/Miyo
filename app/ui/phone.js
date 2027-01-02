@@ -13,7 +13,7 @@ function appCard() {
     btn("Miyo appını qoş", "smartphone", () => pairDo(() => native.pairOn(false)), "go"), h("p.soft.small", {}, "Pulsuzdur, hesab lazım deyil.")));
   return h("section.phone.on", {}, qrBox(`${APP_URL}#k=${pair.code.replace(/-/g, "")}`, "Miyo appını qoşan QR kod"), h("div", {}, h("h2", {}, pair.on ? "Telefon qoşuludur" : "Telefondakı Miyo appı"),
     h("p", {}, h("i.lamp", { class: pair.on ? "on" : "" }), pair.on ? `Sinxrondur${pair.last ? `, son dəfə ${ago(pair.last)}` : ""}.` : pair.last ? `Telefonda Miyo açılanda özü qoşulacaq. Son sinxron ${ago(pair.last)}.` : "Telefonu gözləyirəm."),
-    h("ol", {}, h("li", {}, "Kamera ilə QR kodu oxut, açılan səhifəni ana ekrana qoy."), h("li", {}, "Miyo-nu ana ekrandan aç, Miyo bölməsində \"Kompüteri qoş\" bas."), h("li", {}, "Bu QR kodu orada oxut və ya kodu yaz:")), h("p.paircode", {}, pair.code),
+    h("ol", {}, h("li", {}, "Kamera ilə QR kodu oxut. Android-də Miyo.apk yüklə, iPhone-da səhifəni ana ekrana qoy."), h("li", {}, "Miyo-nu telefonda aç, Miyo bölməsində \"Kompüteri qoş\" bas."), h("li", {}, "Bu QR kodu orada oxut və ya kodu yaz:")), h("p.paircode", {}, pair.code),
     h("div.row.wrap", {}, btn("Kodu kopyala", "copy", () => copy(pair.code)), btn("Yeni kod", "refresh-cw", () => pairDo(async () => { const r = await native.pairOn(true); toast("Köhnə telefonlar ayrıldı. Yeni kodu oxut."); return r; })), btn("Ayır", "x", () => pairDo(native.pairOff))),
     h("p.soft.small", {}, "Kod açar kimidir: onu bilən bütün qeydlərini görə bilər, paylaşma. Sinxron üçün hər iki tərəfdə Miyo açıq olmalıdır.")));
 }
