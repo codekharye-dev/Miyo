@@ -22,9 +22,12 @@ adb("install", "-r", signed ? "Miyo.apk" : "android/app/build/outputs/apk/debug/
 sh("settings put global hide_error_dialogs 1");
 if (signed) {
   // Hamının yükləyəcəyi APK: səhifə internetdən gəlir, sonra internetsiz açılır.
+  const tap = async (t) => { const b = await until(() => ui().match(new RegExp(`(?:text|content-desc)="${t}"[^>]*?bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`)), 20); if (b) sh(`input tap ${(+b[1] + +b[3]) / 2 | 0} ${(+b[2] + +b[4]) / 2 | 0}`); await sleep(1.5); return !!b; };
+  const texts = () => [...ui().matchAll(/ text="([^"]+)"/g)].map((m) => m[1]).join(" | ").slice(0, 700);
   sh(`am start -W -n ${A}`); check("imzalı app açılır", await until(() => /Qutu/.test(ui()), 60)); await sleep(6); shot("ilk");
-  sh(`am start -n ${A} -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'https://github.com/codekharye-dev/Miyo'`); check("paylaşılan link qutuda", await until(() => /codekharye-dev/.test(ui()), 25)); await sleep(2); shot("paylas");
-  sh("svc wifi disable; svc data disable"); await sleep(3); sh(`am force-stop ${P}`); sh(`am start -W -n ${A}`); check("internetsiz açılır, link yerindədir", await until(() => /codekharye-dev/.test(ui()), 40)); shot("internetsiz");
+  sh(`am start -n ${A} -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'https://github.com/codekharye-dev/Miyo'`); await sleep(3); shot("paylas"); await tap("Qeydlər"); check("paylaşılan link qeydlərdədir", await until(() => /codekharye-dev|github\.com/.test(ui()), 15), texts()); shot("qeydler");
+  await tap("Miyo"); check("Android versiyası görünür", await until(() => /Android 0\.\d+/.test(ui()), 10), texts());
+  sh("svc wifi disable; svc data disable"); await sleep(3); sh(`am force-stop ${P}`); sh(`am start -W -n ${A}`); await tap("Qeydlər"); check("internetsiz açılır, link yerindədir", await until(() => /codekharye-dev|github\.com/.test(ui()), 30), texts()); shot("internetsiz");
   sh("svc wifi enable; svc data enable");
 } else {
   sh(`am start -W -n ${A}`); await attach(); check("açılır", (await js("N.version")) && (await js("document.querySelectorAll('#tabs button').length")) >= 4, await js("document.body.innerText")); shot("ilk");
