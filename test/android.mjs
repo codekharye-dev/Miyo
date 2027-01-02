@@ -22,7 +22,7 @@ adb("install", "-r", signed ? "Miyo.apk" : "android/app/build/outputs/apk/debug/
 sh("settings put global hide_error_dialogs 1");
 if (signed) {
   // Hamının yükləyəcəyi APK: səhifə internetdən gəlir, sonra internetsiz açılır.
-  const tap = async (t) => { const b = await until(() => ui().match(new RegExp(`(?:text|content-desc)="${t}"[^>]*?bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`)), 20); if (b) sh(`input tap ${(+b[1] + +b[3]) / 2 | 0} ${(+b[2] + +b[4]) / 2 | 0}`); await sleep(1.5); return !!b; };
+  const tap = async (t) => { const b = await until(() => [...ui().matchAll(new RegExp(`(?:text|content-desc)="${t}"[^>]*?bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`, "g"))].at(-1), 20); if (b) sh(`input tap ${(+b[1] + +b[3]) / 2 | 0} ${(+b[2] + +b[4]) / 2 | 0}`); await sleep(1.5); return !!b; };
   const texts = () => [...ui().matchAll(/ text="([^"]+)"/g)].map((m) => m[1]).join(" | ").slice(0, 700);
   sh(`am start -W -n ${A}`); check("imzalı app açılır", await until(() => /Qutu/.test(ui()), 60)); await sleep(6); shot("ilk");
   sh(`am start -n ${A} -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'https://github.com/codekharye-dev/Miyo'`); await sleep(3); shot("paylas"); await tap("Qeydlər"); check("paylaşılan link qeydlərdədir", await until(() => /codekharye-dev|github\.com/.test(ui()), 15), texts()); shot("qeydler");
